@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Passage planner</title>
-<meta name="claude:search" content="A boating passage planner for Perth waters. Tap a route onto a map with sea marks, set the boat and trip details, and get a leg-by-leg go, marginal or no-go check from the live marine forecast, with a grid of the best departure times, fuel, daylight, required safety gear and a trip plan to send to a shore contact. Also called a float plan or trip planner.">
+<meta name="claude:search" content="A boating passage planner for Perth waters. Tap a route onto a map with sea marks, set the boat and trip details, track your position under way, and get a leg-by-leg go, marginal or no-go check from the live marine forecast, with a grid of the best departure times, fuel, daylight, required safety gear and a trip plan to send to a shore contact. Also called a float plan or trip planner.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -93,6 +93,23 @@ header span{font-family:var(--display);font-weight:600;color:var(--ink2)}
   <div id="map"></div>
   <p id="toast" role="status"></p>
   <p class="note">The dashed line is roughly 4 nm from the mainland. Sea marks come from OpenSeaMap and are incomplete, and the map shows no depths. Check the route against a proper chart.</p>
+</section>
+
+<style>
+#uw:not([hidden]){display:flex;flex-direction:column;gap:10px}
+#uwHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--display);font-size:1.15rem;font-weight:600}
+#uwWhy{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+#uwWhy:empty{display:none}
+</style>
+<section>
+  <h2>Under way</h2>
+  <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button></div>
+  <p class="note" id="uwMsg">Shows where you are against the route and re-checks the rest of the trip with a fresh forecast every 30 minutes. Keep this page open while tracking.</p>
+  <div id="uw" hidden>
+    <div id="uwHead"></div>
+    <ul id="uwWhy"></ul>
+    <div class="kv" id="uwKv"></div>
+  </div>
 </section>
 
 <section>
@@ -414,7 +431,7 @@ function render(){
  $("plan").value=P.legs.length?["TRIP PLAN, "+S.trip.date,"Boat: "+S.boat.name+", "+S.boat.len+" m","People aboard: "+S.trip.pax,"Route: "+names,"Leaving: "+hm(P.start)+" from "+name(S.route[0]),"Expected back: "+hm(P.end),"Furthest offshore: about "+r1(off)+" nm","Fuel aboard: "+Math.round(E.fuel)+" L, needs about "+Math.round(E.need)+" L","If you have not heard from me by "+hm(P.end+60)+", call me. If there is no answer, call Water Police on 9442 8600, or 000 in an emergency."].join("\n"):"";
  $("condTag").hidden=mode==="live"||S.cond.edited;
  $("manualBox").hidden=mode==="live";
- grid();drawRoute();save();
+ grid();drawRoute();underway();save();
 }
 function kv(a,b){return "<span>"+a+"</span><span>"+b+"</span>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -441,7 +458,7 @@ function grid(){
 $("grid").addEventListener("click",function(e){var b=e.target.closest(".cell");if(!b)return;S.trip.date=b.dataset.d;S.trip.time=("0"+b.dataset.h).slice(-2)+":00";refill();render()});
 
 /* map */
-var map=null,routeLayer=null;
+var map=null,routeLayer=null,posLayer=null;
 function toast(m){$("toast").textContent=m;if(m)setTimeout(function(){if($("toast").textContent===m)$("toast").textContent=""},3500)}
 function changed(){if(mode==="live")loadLive();else render()}
 function addPt(pt){if(S.route.length>=12){toast("Twelve waypoints is the limit here.");return}pt.lat=Math.round(pt.lat*1e4)/1e4;pt.lon=Math.round(pt.lon*1e4)/1e4;S.route.push(pt);changed()}
@@ -456,7 +473,7 @@ function initMap(){
  PLACES.forEach(function(p){L.circleMarker([p.lat,p.lon],{radius:6,color:"#14283a",weight:2,fillColor:"#ffffff",fillOpacity:1,bubblingMouseEvents:false}).addTo(map).bindTooltip(p.n).on("click",function(){addPt({lat:p.lat,lon:p.lon,n:p.n})})});
  map.on("click",function(e){var snap=null,best=18;PLACES.forEach(function(p){var d=map.latLngToContainerPoint([p.lat,p.lon]).distanceTo(e.containerPoint);if(d<best){best=d;snap=p}});
   addPt(snap?{lat:snap.lat,lon:snap.lon,n:snap.n}:{lat:e.latlng.lat,lon:e.latlng.lng})});
- routeLayer=L.layerGroup().addTo(map);
+ routeLayer=L.layerGroup().addTo(map);posLayer=L.layerGroup().addTo(map);
 }
 function drawRoute(){
  if(!map)return;routeLayer.clearLayers();
@@ -492,9 +509,9 @@ $("copy").onclick=function(){var t=$("plan").value,done=function(ok){$("copyMsg"
 
 /* live forecast */
 var BOM='<a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a>';
-function loadLive(){
+function loadLive(force){
  var P=plan(S.trip.date,0),keys={};P.legs.forEach(function(g){var la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;keys[liveKey(la,lo)]=[la.toFixed(1),lo.toFixed(1)]});
- var todo=Object.keys(keys).filter(function(k){return !live[k]});
+ var todo=Object.keys(keys).filter(function(k){return force===true||!live[k]});
  if(!Object.keys(keys).length){mode="manual";render();return}
  if(todo.length)$("liveMsg").textContent="Loading forecast…";
  Promise.all(todo.map(function(k){var q="latitude="+keys[k][0]+"&longitude="+keys[k][1]+"&timezone=Australia%2FPerth&forecast_days=7";
@@ -507,8 +524,72 @@ function loadLive(){
  })).then(function(){mode="live";$("manual").hidden=false;$("live").hidden=true;$("liveMsg").innerHTML="Live Open-Meteo model forecast, read for each leg at the hour you will be there. Loaded "+hm(toMin(new Date(Date.now()+8*3600e3).toISOString().slice(11,16)))+". Models miss local effects, so check the "+BOM+" too.";render()},
  function(err){if(window.console)console.warn("live forecast failed",err);mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="The live forecast could not load, so the check uses the figures you enter here. Take them from the "+BOM+".";render()});
 }
-$("live").onclick=loadLive;
+$("live").onclick=function(){loadLive()};
 $("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
+
+/* under way */
+var watchId=null,pos=null,legIx=0,lock=null,refreshT=null;
+function fullPath(){var pts=S.route.slice();if(S.trip.ret&&pts.length>1)pts=pts.concat(S.route.slice(0,-1).reverse());return pts}
+function nowMin(){return toMin(new Date(Date.now()+8*3600e3).toISOString().slice(11,16))}
+function dmm(v,pos_,neg){var a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return d+"°"+(m<10?"0":"")+m.toFixed(1)+"'"+(v<0?neg:pos_)}
+function deg3(b){return ("00"+Math.round(b)%360).slice(-3)+"°"}
+function runLegs(from,pts,i0,t,date,stopAfter){
+ var sp=Math.max(1,num(S.boat.speed)),lv=0,why=[],nodata=false,prev=from;
+ for(var i=i0;i<pts.length-1;i++){var q=pts[i+1],d=dist(prev,q),t1=t+d/sp*60,c=condAt((prev.lat+q.lat)/2,(prev.lon+q.lon)/2,(t+t1)/2,date);
+  if(c){var r=rate(c);lv=Math.max(lv,r.lv);if(r.lv)why.push("To "+name(q)+": "+r.why.join(", "))}else nodata=true;
+  t=t1;prev=q;if(i===stopAfter)t+=num(S.trip.stopH)*60}
+ return {lv:lv,why:why,nodata:nodata,end:t};
+}
+function stopTrack(){
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;pos=null;clearInterval(refreshT);
+ try{if(lock)lock.release()}catch(e){}lock=null;
+ if(posLayer)posLayer.clearLayers();$("uw").hidden=true;$("skipBtn").hidden=true;$("trackBtn").textContent="Start tracking my position";
+ $("uwMsg").textContent="Tracking stopped.";
+}
+$("trackBtn").onclick=function(){
+ if(watchId!==null){stopTrack();return}
+ if(!navigator.geolocation){$("uwMsg").textContent="This browser cannot share your position.";return}
+ legIx=0;$("uwMsg").textContent="Waiting for a position fix…";this.textContent="Stop tracking";
+ watchId=navigator.geolocation.watchPosition(function(p){pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,sog:p.coords.speed};underway()},
+  function(err){$("uwMsg").textContent=err.code===1?"Location is turned off for this page. Allow location for this site in your browser settings, then start tracking again.":"No position fix yet. A clear view of the sky helps."},
+  {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+ try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l},function(){})}catch(e){}
+ refreshT=setInterval(function(){if(mode==="live")loadLive(true)},30*60e3);
+};
+$("skipBtn").onclick=function(){legIx++;underway()};
+function underway(){
+ if(!pos||watchId===null)return;
+ var pts=fullPath(),turn=S.route.length-1,date=perth(0),now=nowMin();
+ if(posLayer){posLayer.clearLayers();
+  L.circle([pos.lat,pos.lon],{radius:Math.min(pos.acc||0,500),color:"#1f6feb",weight:1,fillOpacity:.12,interactive:false}).addTo(posLayer);
+  L.circleMarker([pos.lat,pos.lon],{radius:7,color:"#ffffff",weight:2,fillColor:"#1f6feb",fillOpacity:1,interactive:false}).addTo(posLayer)}
+ $("uw").hidden=false;
+ var here=kv("Your position",dmm(pos.lat,"N","S")+" "+dmm(pos.lon,"E","W"))+kv("Fix accuracy","±"+Math.round(pos.acc||0)+" m");
+ var ref=null;PLACES.forEach(function(p){if(!p.r)return;var d=dist(pos,p);if(!ref||d<ref.d)ref={n:p.n,d:d,b:bearing(pos,p)}});
+ here+=kv("Nearest harbour",ref.n+", "+r1(ref.d)+" nm on "+deg3(ref.b));
+ if(pts.length<2){$("uwHead").textContent="Add a route to track against";$("uwWhy").innerHTML="";$("uwKv").innerHTML=here;$("skipBtn").hidden=true;$("uwMsg").textContent="Tracking your position.";return}
+ while(legIx<pts.length-2&&dist(pos,pts[legIx+1])<0.25)legIx++;
+ legIx=Math.max(0,Math.min(legIx,pts.length-2));$("skipBtn").hidden=legIx>=pts.length-2;
+ var a=pts[legIx],b=pts[legIx+1],dn=dist(pos,b),sp=Math.max(1,num(S.boat.speed)),sog=pos.sog!=null&&pos.sog>=0?pos.sog*1.94384:null,use=sog&&sog>3?sog:sp;
+ var xt=segDist(xy(pos.lat,pos.lon),xy(a.lat,a.lon),xy(b.lat,b.lon));
+ var R=runLegs(pos,pts,legIx,now,date,S.trip.ret&&legIx<turn?turn-1:-1),lv=R.lv,why=R.why.slice();
+ var p0=S.route[0],set=sun(date,p0.lat,p0.lon,false);
+ if(R.end>set){lv=2;why.push("Daylight: back at "+hm(R.end)+", after sunset at "+hm(set))}
+ else if(R.end>set-45){lv=Math.max(lv,1);why.push("Daylight: back only "+Math.round(set-R.end)+" min before sunset")}
+ if(xt>0.5)why.push("You are "+r1(xt)+" nm off the planned line");
+ /* latest return that stays inside limits */
+ if(S.trip.ret&&turn>0&&legIx<=turn){var dest=pts[turn],last=null,t0=legIx<turn?Math.ceil((now+(dn+0)/sp*60)/15)*15:Math.ceil(now/15)*15;
+  if(legIx<turn-1)t0=Math.ceil(runLegs(pos,pts.slice(0,turn+1),legIx,now,date,-1).end/15)*15;
+  for(var t=t0;t<set;t+=15){var r=runLegs(dest,pts,turn,t,date,-1);if(!r.nodata&&r.lv===0&&r.end<=set-45)last=t}
+  why.push(last!==null?"The run home stays inside your limits if you leave "+name(dest)+" by "+hm(last):"The forecast shows no run home inside your limits later today")}
+ $("uwHead").innerHTML="<span>Rest of the trip from here</span>"+'<span class="pill '+(R.nodata&&!lv?"none":CLS[lv])+'">'+(R.nodata&&!lv?"No forecast":WORD[lv])+"</span>";
+ $("uwWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
+ var h=kv("Next waypoint",esc(name(b)))+kv("Distance and bearing",r1(dn)+" nm on "+deg3(bearing(pos,b)))+kv("There at",hm(now+dn/use*60)+(use===sog?" at "+Math.round(sog)+" kn":" at cruise speed"));
+ if(S.trip.date===date){var P=plan(date,toMin(S.trip.time)),g=P.legs[legIx];if(g){var f=Math.max(0,Math.min(1,1-dn/(g.d||1))),dlt=Math.round(now-(g.t0+f*(g.t1-g.t0)));
+  h+=kv("Against your plan",Math.abs(dlt)<3?"On time":Math.abs(dlt)+" min "+(dlt>0?"behind":"ahead"))}}
+ h+=kv("Back at the ramp",hm(R.end)+(S.trip.ret&&legIx<turn?" with the planned stop":" if you go now"));
+ $("uwKv").innerHTML=h+here;$("uwMsg").textContent="Tracking. Updated "+hm(now)+". Forecast refreshes every 30 minutes.";
+}
 
 initMap();render();
 if(!/claude/i.test(location.hostname))loadLive();
