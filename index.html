@@ -102,6 +102,21 @@ textarea{width:100%;font:400 .82rem/1.5 var(--mono);background:var(--paper);colo
 #goBox:not([hidden]){display:flex;flex-direction:column;gap:10px}
 #goBox input[type=range]{padding:0;min-height:44px;accent-color:var(--route);background:none;border:0}
 #goT{font-family:var(--mono);color:var(--ink);margin-left:4px}
+#goWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#goWeek:empty{display:none}
+#goWeek button{min-height:0;padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 .62rem var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+#goWeek button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
+#goWeek svg{width:100%;height:auto;max-width:34px;border-radius:2px}
+.mk{display:block;width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+#tide svg{cursor:default}
+#tide .tl{fill:none;stroke:var(--s1);stroke-width:2.2;stroke-linejoin:round}
+#tide .bw{fill:#e39a1c;opacity:.20}
+#setup:not([hidden]){position:fixed;inset:0;z-index:50;background:rgba(7,18,28,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#setup .sheet{background:var(--panel);color:var(--ink);border-radius:16px;padding:20px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px;max-height:92vh;overflow:auto}
+#setup small{font:600 .72rem var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+#setup h3{margin:0;font:600 1.4rem/1.15 var(--display)}
+#setup .pane:not([hidden]){display:flex;flex-direction:column;gap:12px}
+#suNext{background:var(--navy);color:var(--on-navy);border-color:var(--navy);font-weight:600;margin-left:auto}
 .gw{display:flex;flex-direction:column;align-items:center;font:600 10px/1 var(--mono);color:#0e2233;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .gw svg{width:14px;height:14px;display:block}
 .wp{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;font:600 13px var(--mono);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -283,6 +298,14 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <button id="routeSave" type="button">Save route</button>
     <button id="routeDel" type="button">Delete</button>
   </div>
+  <div class="row">
+    <input type="text" id="markName" placeholder="Name a fishing mark" aria-label="Name for a new fishing mark" style="flex:1 1 150px">
+    <button id="markAdd" type="button">Save last waypoint as a mark</button>
+  </div>
+  <div class="row" id="markRow" hidden>
+    <select id="markSel" aria-label="Fishing marks"></select>
+    <button id="markDel" type="button">Delete mark</button>
+  </div>
   <div class="row"><button id="goBtn" type="button" aria-pressed="false">Show the Go map</button></div>
   <div id="map"></div>
   <div id="goBox" hidden>
@@ -290,7 +313,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
       <label>Day<select id="goDay"></select></label>
       <label>Time <span id="goT"></span><input type="range" id="goHour" min="5" max="19" step="1" value="7"></label>
     </div>
-    <div class="row"><button id="goPlay" type="button">Play the day</button><span class="key"><span><i style="background:var(--go-s)"></i>Within limits</span><span><i style="background:#e39a1c"></i>Marginal</span><span><i style="background:var(--stop-s)"></i>Outside</span></span></div>
+    <div class="grid">
+      <label>Colour the squares by<select id="goMode"><option value="all">Everything</option><option value="wind">Wind and gusts only</option><option value="sea">Sea only</option><option value="swell">Swell only</option></select></label>
+    </div>
+    <div id="goWeek"></div>
+    <div class="row"><button id="goPlan" type="button">Plan my day</button><button id="goPlay" type="button">Play the day</button><span class="key"><span><i style="background:var(--go-s)"></i>Within limits</span><span><i style="background:#e39a1c"></i>Marginal</span><span><i style="background:var(--stop-s)"></i>Outside</span></span></div>
     <p class="note" id="goMsg"></p>
   </div>
   <p id="toast" role="status"></p>
@@ -300,7 +327,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <div data-panel="underway" class="off">
 <section>
   <h2>Under way</h2>
-  <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button></div>
+  <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button><button id="replayBtn" type="button" hidden>Replay my trail</button></div>
   <p class="note" id="uwMsg">Shows where you are against the route and re-checks the rest of the trip with a fresh forecast every 30 minutes. Keep this page open while tracking.</p>
   <div id="uwTools" hidden>
     <div class="grid">
@@ -396,6 +423,12 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <p class="note">Sea is the wind chop and swell is the long rolling wave, both in metres. Dashed lines are your marginal limits for each. Drag across either chart to read any time.</p>
 </section>
 <section>
+  <h2>Tide, moon and light</h2>
+  <div id="astro" class="kv"></div>
+  <div id="tide" class="chart"></div>
+  <p class="note" id="bite"></p>
+</section>
+<section>
   <h2>Your saved routes this week</h2>
   <p class="note" id="weekMsg"></p>
   <div id="week"></div>
@@ -443,6 +476,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <section>
   <h2>Trip log</h2>
   <p class="note">Each check you log from the Plan tab is kept here with the forecast verdict and your decision.</p>
+  <div id="season" class="kv"></div>
   <div id="learn"></div>
   <div id="log"></div>
   <div class="row"><button id="logCsv" type="button">Export log</button><button id="logClear" type="button">Clear log</button></div>
@@ -495,10 +529,42 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <p class="note">Anything expired by the day of the trip is flagged on the Plan tab.</p>
   <div id="dates"></div>
 </section>
+<section>
+  <h2>Backup and setup</h2>
+  <p class="note">Everything you enter lives only in this browser on this device. A backup file holds your boats, routes, marks, dates and trip log.</p>
+  <div class="row"><button id="bkOut" type="button">Save a backup file</button><button id="bkIn" type="button">Restore from a backup</button><button id="setupAgain" type="button">Run setup again</button></div>
+  <input type="file" id="bkFile" accept=".json,application/json" hidden>
+  <p class="note" id="bkMsg"></p>
+</section>
 <p class="note" id="offMsg"></p>
 <footer>A planning aid, not a safety guarantee. Forecast models miss local effects and the map shows no depths. The skipper decides.</footer>
 </div>
 </main>
+<div id="setup" hidden role="dialog" aria-modal="true" aria-labelledby="suH">
+  <div class="sheet">
+    <small id="suStep"></small>
+    <h3 id="suH"></h3>
+    <div class="pane" data-s="0">
+      <p class="note">Three quick steps so the checks fit your boat. You can change everything later on the Boat tab.</p>
+      <div class="grid">
+        <label>Boat name<input type="text" id="s_name"></label>
+        <label>Hull length m<input type="number" id="s_len" step="0.01" inputmode="decimal"></label>
+        <label>Cruise speed kn<input type="number" id="s_speed" inputmode="decimal"></label>
+        <label>Fuel burn at cruise L/h<input type="number" id="s_burn" inputmode="decimal"></label>
+        <label>Fuel tank L<input type="number" id="s_fuel" inputmode="decimal"></label>
+      </div>
+    </div>
+    <div class="pane" data-s="1" hidden>
+      <p class="note">This sets your starting limits for wind, sea and swell. They are scaled to the hull length you gave.</p>
+      <label>How do you like to boat?<select id="s_comfort"><option value="0.8">Cautious: family aboard, calm days only</option><option value="1" selected>Standard: comfortable in a moderate breeze</option><option value="1.2">Experienced: happy in livelier conditions</option></select></label>
+    </div>
+    <div class="pane" data-s="2" hidden>
+      <p class="note">Trips and the Go map start from here.</p>
+      <label>Home ramp or harbour<select id="s_home"></select></label>
+    </div>
+    <div class="row"><button id="suSkip" type="button">Skip</button><button id="suBack" type="button">Back</button><button id="suNext" type="button">Next</button></div>
+  </div>
+</div>
 <div id="card"></div>
 <nav class="tabs" aria-label="Sections"><div><a href="#plan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg>Plan</a><a href="#underway"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>Under way</a><a href="#checks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Checks</a><a href="#setup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18l-2.2 3.5H5.2zM12 3v11M12 4.5l6 8.5h-6M12 7l-4.5 6H12"/></svg>Boat</a></div></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -544,13 +610,13 @@ function coastLon(lat){var best=null;for(var i=0;i<COAST.length-1;i++){var a=COA
 function line4(lat){var c=coastLon(lat);if(c===null)return null;var lo=c-0.6,hi=c;for(var i=0;i<14;i++){var m=(lo+hi)/2;if(offshore(lat,m)>4)lo=m;else hi=m}return lo}
 
 /* sun, Perth time (UTC+8), minutes after midnight */
-function sun(dateStr,lat,lon,rise){
+function sun(dateStr,lat,lon,rise,zen){
  var d=new Date(dateStr+"T00:00:00Z"),N=Math.round((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),lh=lon/15;
  var t=N+((rise?6:18)-lh)/24,M=0.9856*t-3.289;
  var L=(M+1.916*Math.sin(M*RAD)+0.020*Math.sin(2*M*RAD)+282.634+720)%360;
  var RA=(Math.atan(0.91764*Math.tan(L*RAD))/RAD+360)%360;RA=(RA+Math.floor(L/90)*90-Math.floor(RA/90)*90)/15;
  var sd=0.39782*Math.sin(L*RAD),cd=Math.cos(Math.asin(sd));
- var cH=(Math.cos(90.833*RAD)-sd*Math.sin(lat*RAD))/(cd*Math.cos(lat*RAD));
+ var cH=(Math.cos((zen||90.833)*RAD)-sd*Math.sin(lat*RAD))/(cd*Math.cos(lat*RAD));
  var H=(rise?360-Math.acos(cH)/RAD:Math.acos(cH)/RAD)/15;
  var UT=(H+RA-0.06571*t-6.622-lh+48)%24;return Math.round(((UT+8)%24)*60);
 }
@@ -744,7 +810,7 @@ function render(){
  $("vSum").textContent=summary(E,fx);$("vConf").textContent=P.legs.length?confidence(E):"";
  $("fixes").innerHTML=fx.length?"<b>What would make this a go</b>"+fx.map(function(f){return '<button type="button" data-fix="'+esc(JSON.stringify(f.set))+'">'+esc(f.text)+"</button>"}).join(""):"";
  charts(E);week();
- grid();drawRoute();underway();if(GO.on)goDraw();save();
+ astro(E);season();grid();drawRoute();underway();if(GO.on)goDraw();else drawMarks();save();
 }
 function kv(a,b){return '<div class="tile"><span>'+a+"</span><b>"+b+"</b></div>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -909,7 +975,7 @@ $("trackBtn").onclick=function(){
   if(f.cog===null&&prevFix&&dist(prevFix,f)>0.005)f.cog=bearing(prevFix,f);
   if(!prevFix||t-prevFix.t>10000)prevFix={lat:f.lat,lon:f.lon,t:t};
   pos=f;var last=trail[trail.length-1];
-  if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02){trail.push([Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5]);if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}drawTrail()}
+  if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02){trail.push([Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t]);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}drawTrail()}
   underway()},
   function(err){$("uwMsg").textContent=err.code===1?"Location is turned off for this page. Allow location for this site in your browser settings, then start tracking again.":"No position fix yet. A clear view of the sky helps."},
   {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
@@ -1135,19 +1201,59 @@ function goLoad(){
  return Promise.all([getJ(F+"&cell_selection=sea"+wq).catch(function(){return getJ(F+wq)}),getJ("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wind_wave_height,swell_wave_height,swell_wave_period").catch(function(){return null})])
   .then(function(a){var A=[].concat(a[0]),B=a[1]?[].concat(a[1]):[];if(A.length!==GO.cells.length)throw new Error("grid size");GO.data=GO.cells.map(function(_,i){return {w:A[i].hourly,m:B[i]?B[i].hourly:null}});GO.loading=false},function(e){GO.loading=false;throw e});
 }
+function goCond(i,d,hr){var D=GO.data&&GO.data[i];if(!D)return null;var key=d+"T"+hh(hr),ix=D.w.time.indexOf(key);if(ix<0||D.w.wind_speed_10m[ix]==null)return null;var mi=D.m?D.m.time.indexOf(key):-1,v=function(arr){return mi<0||!arr||arr[mi]==null?0:arr[mi]};
+ return {wind:D.w.wind_speed_10m[ix],gust:D.w.wind_gusts_10m[ix]||D.w.wind_speed_10m[ix],deg:D.w.wind_direction_10m[ix]||0,sea:v(D.m&&D.m.wind_wave_height),swell:v(D.m&&D.m.swell_wave_height),per:v(D.m&&D.m.swell_wave_period),nm:1}}
+function goLv(c){var md=$("goMode").value,f=S.trip.crew?0.8:1,l=S.lim,two=function(v,a,b){return v>num(b)*f?2:v>num(a)*f?1:0};
+ return md==="wind"?Math.max(two(c.wind,l.w1,l.w2),two(c.gust,l.g1,l.g2)):md==="sea"?two(c.sea,l.s1,l.s2):md==="swell"?two(c.swell,l.z1,l.z2):rate(c).lv}
+function nearCell(p){var b=0,bd=1e9;GO.cells.forEach(function(c,i){var d=dist(p,c);if(d<bd){bd=d;b=i}});return b}
+var GCOL=["#157a4c","#e39a1c","#bd2a21"];
 function goDraw(){
  if(!map||!GO.on)return;if(!GO.layer)GO.layer=L.layerGroup().addTo(map);GO.layer.clearLayers();
- var d=$("goDay").value,hr=+$("goHour").value,key=d+"T"+hh(hr);$("goT").textContent=hh(hr);
- if(!GO.data){$("goMsg").textContent=GO.loading?"Loading the forecast for every square…":"";return}
- var st=goStart(),sp=Math.max(1,num(S.boat.speed)),range=num(S.boat.fuel)*2/3/Math.max(1,num(S.boat.burn))*sp/2,set=sun(d,st.lat,st.lon,false),n=[0,0,0],reach=0,seen=0,col=["#157a4c","#e39a1c","#bd2a21"];
- GO.cells.forEach(function(c,i){var D=GO.data[i],ix=D.w.time.indexOf(key);if(ix<0||D.w.wind_speed_10m[ix]==null)return;var mi=D.m?D.m.time.indexOf(key):-1,v=function(arr){return mi<0||!arr||arr[mi]==null?0:arr[mi]};
-  var cd={wind:D.w.wind_speed_10m[ix],gust:D.w.wind_gusts_10m[ix]||D.w.wind_speed_10m[ix],deg:D.w.wind_direction_10m[ix]||0,sea:v(D.m&&D.m.wind_wave_height),swell:v(D.m&&D.m.swell_wave_height),per:v(D.m&&D.m.swell_wave_period),nm:1},lv=rate(cd).lv,dd=dist(st,c),ok=dd<=range&&hr*60+2*dd/sp*60<=set-45;
+ var d=$("goDay").value,hr=+$("goHour").value;$("goT").textContent=hh(hr);
+ if(!GO.data){$("goMsg").textContent=GO.loading?"Loading the forecast for every square…":"";$("goWeek").innerHTML="";return}
+ var st=goStart(),sp=Math.max(1,num(S.boat.speed)),range=num(S.boat.fuel)*2/3/Math.max(1,num(S.boat.burn))*sp/2,set=sun(d,st.lat,st.lon,false),n=[0,0,0],reach=0,seen=0;
+ GO.cells.forEach(function(c,i){var cd=goCond(i,d,hr);if(!cd)return;var lv=goLv(cd),dd=dist(st,c),ok=dd<=range&&hr*60+2*dd/sp*60<=set-45;
   seen++;if(ok){reach++;n[lv]++}
-  L.rectangle([[c.lat-0.05,c.lon-0.05],[c.lat+0.05,c.lon+0.05]],{stroke:true,color:"#ffffff",weight:0.6,opacity:0.5,fillColor:col[lv],fillOpacity:ok?0.42:0.12,bubblingMouseEvents:false}).addTo(GO.layer).on("click",function(){goPick(c,d,hr)});
+  L.rectangle([[c.lat-0.05,c.lon-0.05],[c.lat+0.05,c.lon+0.05]],{stroke:true,color:"#ffffff",weight:0.6,opacity:0.5,fillColor:GCOL[lv],fillOpacity:ok?0.42:0.12,bubblingMouseEvents:false}).addTo(GO.layer).on("click",function(){goPick(c,d,hr)});
   L.marker([c.lat,c.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[26,26],iconAnchor:[13,13],html:'<span class="gw" style="opacity:'+(ok?1:0.45)+'"><svg viewBox="-7 -7 14 14"><path d="M0,-6L3.6,4L0,1.8L-3.6,4Z" fill="#0e2233" transform="rotate('+Math.round((cd.deg+180)%360)+')"/></svg>'+Math.round(uconv(cd.wind))+"</span>"})}).addTo(GO.layer)});
+ /* a small map for each of the next seven days at this hour */
+ var wk="";for(var k=0;k<7;k++){var dk=addDays(perth(0),k),sq="";GO.cells.forEach(function(c,i){var cd=goCond(i,dk,hr);sq+='<rect x="'+Math.round((c.lon-115.25)/0.1)+'" y="'+Math.round((-31.45-c.lat)/0.1)+'" width="1" height="1" fill="'+(cd?GCOL[goLv(cd)]:"#c7d0d8")+'"/>'});
+  wk+='<button type="button" data-gd="'+dk+'" aria-pressed="'+(dk===d)+'" aria-label="Show '+dayLabel(dk)+'"><svg viewBox="0 0 6 12" aria-hidden="true">'+sq+"</svg>"+dayLabel(dk)+"</button>"}
+ $("goWeek").innerHTML=wk;
  if(!seen){$("goMsg").textContent="The forecast does not cover "+dayLabel(d)+" at "+hh(hr)+".";return}
- $("goMsg").textContent=dayLabel(d)+" at "+hh(hr)+", from "+name(st)+": "+n[0]+" of the "+reach+" squares you can reach and be back from before dark are inside your limits"+(n[1]?", "+n[1]+" are marginal":"")+(n[2]?", "+n[2]+" are outside":"")+". Faded squares are beyond your fuel range or daylight. Numbers are wind in "+(S.units==="kmh"?"km/h":S.units==="ms"?"m/s":"knots")+". Tap a square to plan a trip there.";
+ var what={all:"inside your limits",wind:"inside your wind limits",sea:"inside your sea limit",swell:"inside your swell limit"}[$("goMode").value];
+ $("goMsg").textContent=dayLabel(d)+" at "+hh(hr)+", from "+name(st)+": "+n[0]+" of the "+reach+" squares you can reach and be back from before dark are "+what+(n[1]?", "+n[1]+" are marginal":"")+(n[2]?", "+n[2]+" are outside":"")+". Faded squares are beyond your fuel range or daylight. Numbers are wind in "+(S.units==="kmh"?"km/h":S.units==="ms"?"m/s":"knots")+". Tap a square to plan a trip there.";
+ drawMarks();
 }
+$("goWeek").addEventListener("click",function(e){var b=e.target.closest("[data-gd]");if(!b)return;$("goDay").value=b.dataset.gd;goDraw()});
+$("goMode").onchange=goDraw;
+/* plan my day: the mark, or failing that the square, with the longest run of good departure hours */
+$("goPlan").onclick=function(){
+ if(!GO.data){$("goMsg").textContent="The Go map forecast is still loading.";return}
+ var d=$("goDay").value,st=goStart(),sp=Math.max(1,num(S.boat.speed)),range=num(S.boat.fuel)*2/3/Math.max(1,num(S.boat.burn))*sp/2,set=sun(d,st.lat,st.lon,false),stop=num(S.trip.stopH)*60,marks=store("-marks"),best=null;
+ var tg=marks.length?marks.map(function(m){return {lat:m.lat,lon:m.lon,n:m.n,i:nearCell(m)}}):GO.cells.map(function(c,i){return {lat:c.lat,lon:c.lon,i:i}});
+ tg.forEach(function(t){var dd=dist(st,t);if(dd>range||(!marks.length&&dd<3))return;var tt=dd/sp*60,win=0,first=null;
+  for(var hr=5;hr<=15;hr++){if(!future(d,hr*60)||hr*60+2*tt+stop>set-45)continue;var c1=goCond(t.i,d,hr),c2=goCond(t.i,d,Math.min(23,Math.round((hr*60+tt+stop)/60)));if(c1&&c2&&rate(c1).lv===0&&rate(c2).lv===0){win++;if(first===null)first=hr}}
+  if(win&&(!best||win>best.win||(win===best.win&&dd<best.dd)))best={t:t,win:win,first:first,dd:dd}});
+ if(!best){$("goMsg").textContent="Nothing you can reach is inside your limits on "+dayLabel(d)+" with a "+S.trip.stopH+" hour stop. Try another day or a shorter stop.";return}
+ S.route=[{lat:st.lat,lon:st.lon},{lat:best.t.lat,lon:best.t.lon}];if(st.n)S.route[0].n=st.n;if(best.t.n)S.route[1].n=best.t.n;
+ S.trip.ret=true;$("t_ret").checked=true;S.trip.date=d;S.trip.time=hh(best.first);$("goHour").value=best.first;refill();
+ toast("Planned "+(best.t.n?"a trip to "+best.t.n:"the nearest water with the longest good window, "+r1(best.dd)+" nm out")+", leaving "+hh(best.first)+". Good to leave for "+best.win+" hour"+(best.win>1?"s":"")+" of the morning.");changed();
+};
+/* fishing marks */
+var marksLayer=null;
+function drawMarks(){
+ var ms=store("-marks");$("markRow").hidden=!ms.length;fillSel("markSel",ms,"Your fishing marks");
+ if(!map)return;if(!marksLayer)marksLayer=L.layerGroup().addTo(map);marksLayer.clearLayers();
+ var hr=Math.max(0,Math.min(23,Math.round(toMin(S.trip.time)/60)));
+ ms.forEach(function(m){var cd=GO.data?goCond(nearCell(m),S.trip.date,hr):null,col=cd?GCOL[rate(cd).lv]:"#586a7a";
+  L.marker([m.lat,m.lon],{keyboard:false,title:m.n,bubblingMouseEvents:false,icon:L.divIcon({className:"",iconSize:[22,22],iconAnchor:[11,11],html:'<svg class="mk" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7L12 17.4 5.8 21.1l1.6-7L2 9.3l7.1-.7z" fill="'+col+'" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'})})
+   .addTo(marksLayer).bindTooltip(m.n+(cd?": "+WORD[rate(cd).lv].toLowerCase()+" at "+hh(hr):"")).on("click",function(){addPt({lat:m.lat,lon:m.lon,n:m.n})})});
+}
+$("markAdd").onclick=function(){var p=S.route[S.route.length-1],nm=$("markName").value.trim();if(!p){toast("Tap the map to add a waypoint first.");return}if(!nm){toast("Give the mark a name first.");return}
+ upsert("-marks",{n:nm.slice(0,40),lat:p.lat,lon:p.lon});$("markName").value="";toast("Mark saved. Tap its star on the map to route to it.");drawMarks()};
+$("markDel").onclick=function(){var i=$("markSel").value;if(i==="")return;var l=store("-marks");l.splice(+i,1);store("-marks",l);drawMarks()};
+$("markSel").onchange=function(){var m=store("-marks")[this.value];if(m&&map)map.setView([m.lat,m.lon],12)};
 function goPick(c,d,hr){var st=goStart();S.route=[{lat:st.lat,lon:st.lon,n:st.n},{lat:c.lat,lon:c.lon}];if(!st.n)delete S.route[0].n;S.trip.ret=true;$("t_ret").checked=true;S.trip.date=d;S.trip.time=hh(hr);refill();toast("Planned a return trip to the square you tapped, leaving "+hh(hr)+".");changed()}
 function goStop(){clearInterval(GO.timer);GO.timer=null;$("goPlay").textContent="Play the day"}
 $("goBtn").onclick=function(){
@@ -1159,6 +1265,70 @@ $("goBtn").onclick=function(){
 };
 $("goDay").onchange=goDraw;$("goHour").oninput=function(){goStop();goDraw()};
 $("goPlay").onclick=function(){if(GO.timer){goStop();return}this.textContent="Stop";var el=$("goHour");if(+el.value>=19)el.value=5;GO.timer=setInterval(function(){if(+el.value>=19){goStop();return}el.value=+el.value+1;goDraw()},800)};
+
+/* tide, moon and light for the trip day */
+function moon(date){var age=((Date.parse(date+"T04:00:00Z")-Date.UTC(2000,0,6,18,14))/864e5)%29.530588853;if(age<0)age+=29.530588853;
+ var names=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+ return {name:names[Math.round(age/29.530588853*8)%8],lit:Math.round((1-Math.cos(2*Math.PI*age/29.530588853))/2*100)}}
+function astro(E){
+ var P=E.P,p0=S.route[0]||{lat:-31.95,lon:115.7},d=S.trip.date,fl=sun(d,p0.lat,p0.lon,true,96),ll=sun(d,p0.lat,p0.lon,false,96),mn=moon(d);
+ var out=kv("First light",hm(fl))+kv("Sunrise",hm(E.rise))+kv("Sunset",hm(sun(d,p0.lat,p0.lon,false)))+kv("Last light",hm(ll))+kv("Moon",mn.name+", "+mn.lit+"% lit");
+ var L=mode==="live"&&P.legs.length?live[liveKey((P.legs[0].a.lat+P.legs[0].b.lat)/2,(P.legs[0].a.lon+P.legs[0].b.lon)/2)]:null,pts=[],turns=[],dz=num(S.boat.datum);
+ if(L&&L.tide)for(var hr=0;hr<=23;hr++){var i=L.time.indexOf(d+"T"+hh(hr));if(i>=0&&L.tide[i]!=null)pts.push([hr,L.tide[i]+dz])}
+ for(var k=1;k<pts.length-1;k++){var a=pts[k-1][1],b=pts[k][1],c=pts[k+1][1];if(b>a&&b>=c)turns.push(["High",pts[k]]);else if(b<a&&b<=c)turns.push(["Low",pts[k]])}
+ turns.forEach(function(t){out+=kv(t[0]+" tide (model)",hh(t[1][0])+", "+r1(t[1][1])+" m")});
+ $("astro").innerHTML=out;
+ var bw=[[fl-20,E.rise+60,"first light"],[sun(d,p0.lat,p0.lon,false)-60,ll+20,"last light"]];turns.forEach(function(t){bw.push([t[1][0]*60-60,t[1][0]*60+60,t[0].toLowerCase()+" tide turn"])});bw.sort(function(p,q){return p[0]-q[0]});
+ if(pts.length>2){var W=340,H=120,Lm=26,R=10,T=10,B=20,lo=Math.min.apply(null,pts.map(function(p){return p[1]})),hi=Math.max.apply(null,pts.map(function(p){return p[1]})),pad=Math.max(0.05,(hi-lo)*0.15);lo-=pad;hi+=pad;
+  var x=function(v){return (Lm+v/23*(W-Lm-R)).toFixed(1)},y=function(v){return (T+(1-(v-lo)/(hi-lo))*(H-T-B)).toFixed(1)},s="";
+  bw.forEach(function(w){var a=Math.max(0,w[0]/60),b=Math.min(23,w[1]/60);if(b>a)s+='<rect class="bw" x="'+x(a)+'" y="'+T+'" width="'+(x(b)-x(a)).toFixed(1)+'" height="'+(H-T-B)+'"/>'});
+  [lo+pad,hi-pad].forEach(function(v){s+='<line class="ax" x1="'+Lm+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(Lm-4)+'" y="'+(+y(v)+3)+'" text-anchor="end">'+v.toFixed(1)+"</text>"});
+  [3,6,9,12,15,18,21].forEach(function(t){s+='<text x="'+x(t)+'" y="'+(H-5)+'" text-anchor="middle">'+hh(t)+"</text>"});
+  s+='<polyline class="tl" points="'+pts.map(function(p){return x(p[0])+","+y(p[1])}).join(" ")+'"/>';
+  $("tide").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Tide height through the day">'+s+"</svg>";
+ }else $("tide").innerHTML="";
+ $("bite").textContent="Likely bite windows: "+bw.map(function(w){return hm(Math.max(0,w[0]))+" to "+hm(Math.min(1439,w[1]))+" ("+w[2]+")"}).join(", ")+". These are the usual rules of thumb, light changes and tide turns, not a forecast."+(pts.length>2?" Tide is a model estimate in metres above chart datum, shaded where a window falls. Check it against the tide tables.":" Load the live forecast for tide times.");
+}
+/* season summary from the trip log */
+function season(){
+ var went=tlog.filter(function(e){return e.dec==="Going"});if(!went.length){$("season").innerHTML="";return}
+ var hrs=went.reduce(function(s,e){return s+num(e.hours)},0),fuel=went.reduce(function(s,e){return s+num(e.fuelUsed)},0),rc=function(r){return went.filter(function(e){return e.rate===r}).length},miss=went.filter(function(e){return e.verdict==="Within limits"&&e.rate==="Too much"}).length,rated=went.filter(function(e){return e.rate}).length;
+ $("season").innerHTML=kv("Trips logged",went.length+" going, "+(tlog.length-went.length)+" called off")+kv("Planned hours under way",r1(hrs)+" h")+(fuel?kv("Fuel logged",Math.round(fuel)+" L"):"")+(rated?kv("Your ratings",rc("Smooth")+" smooth, "+rc("Bumpy")+" bumpy, "+rc("Too much")+" too much")+kv("Checked as within limits but rated too much",miss+" of "+rated+" rated trips"):"");
+}
+/* replay the recorded trail */
+var rp=null;
+$("replayBtn").hidden=trail.length<2;
+$("replayBtn").onclick=function(){
+ if(rp){clearInterval(rp.t);if(rp.m)rp.m.remove();rp=null;this.textContent="Replay my trail";$("uwMsg").textContent="Replay stopped.";return}
+ if(!map||trail.length<2)return;this.textContent="Stop replay";map.fitBounds(trail.map(function(p){return [p[0],p[1]]}),{padding:[30,30],maxZoom:14});
+ var i=0,step=Math.max(1,Math.ceil(trail.length/160)),btn=this;rp={m:L.circleMarker([trail[0][0],trail[0][1]],{radius:8,color:"#ffffff",weight:2,fillColor:"#b4127a",fillOpacity:1,interactive:false}).addTo(map)};
+ rp.t=setInterval(function(){i=Math.min(trail.length-1,i+step);var p=trail[i],q=trail[Math.max(0,i-step)];rp.m.setLatLng([p[0],p[1]]);
+  var sp=p[2]&&q[2]&&p[2]>q[2]?dist({lat:p[0],lon:p[1]},{lat:q[0],lon:q[1]})/((p[2]-q[2])/3600e3):null;
+  $("uwMsg").textContent="Replay: "+(p[2]?stamp(p[2])+", ":"")+"point "+(i+1)+" of "+trail.length+(sp!==null&&isFinite(sp)&&sp<60?", "+r1(sp)+" kn":"")+".";
+  if(i>=trail.length-1){clearInterval(rp.t);rp.m.remove();rp=null;btn.textContent="Replay my trail"}},125);
+};
+/* backup and restore */
+$("bkOut").onclick=function(){var o={app:"passage-planner",v:1,saved:new Date().toISOString(),keys:{}};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(KEY)===0&&k!==KEY+"-fc")o.keys[k]=localStorage.getItem(k)}}catch(e){}
+ download("passage-planner-backup-"+perth(0)+".json",JSON.stringify(o),"application/json");$("bkMsg").textContent="Backup saved with "+Object.keys(o.keys).length+" items."};
+$("bkIn").onclick=function(){$("bkFile").click()};
+$("bkFile").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(String(rd.result));if(o.app!=="passage-planner"||!o.keys)throw new Error("not ours");
+  Object.keys(o.keys).forEach(function(k){if(k.indexOf(KEY)===0&&typeof o.keys[k]==="string")localStorage.setItem(k,o.keys[k])});$("bkMsg").textContent="Restored. Reloading…";setTimeout(function(){location.reload()},600)}catch(e){$("bkMsg").textContent="That file is not a Passage planner backup."}};rd.readAsText(f);this.value=""};
+/* first-run setup */
+var su=0,SUT=["Your boat","Your comfort level","Your home ramp"];
+function suShow(){$("setup").hidden=false;$("suStep").textContent="Step "+(su+1)+" of 3";$("suH").textContent=SUT[su];document.querySelectorAll("#setup .pane").forEach(function(p){p.hidden=+p.dataset.s!==su});$("suBack").hidden=su===0;$("suNext").textContent=su===2?"Finish":"Next"}
+function suOpen(){su=0;$("s_name").value=S.boat.name;$("s_len").value=S.boat.len;$("s_speed").value=S.boat.speed;$("s_burn").value=S.boat.burn;$("s_fuel").value=S.boat.fuel;
+ $("s_home").innerHTML=PLACES.filter(function(p){return p.r&&p.n!=="Thomson Bay"}).map(function(p){return "<option"+(S.route[0]&&S.route[0].n===p.n?" selected":"")+">"+p.n+"</option>"}).join("");suShow()}
+function suClose(){$("setup").hidden=true;try{localStorage.setItem(KEY+"-setup","1")}catch(e){}}
+$("suSkip").onclick=suClose;$("suBack").onclick=function(){su=Math.max(0,su-1);suShow()};
+$("suNext").onclick=function(){
+ if(su<2){su++;suShow();return}
+ S.boat.name=$("s_name").value.trim()||S.boat.name;["len","speed","burn","fuel"].forEach(function(k){var v=parseFloat($("s_"+k).value);if(isFinite(v)&&v>0)S.boat[k]=v});
+ var f=Math.pow(Math.max(0.7,Math.min(1.6,num(S.boat.len)/5.33)),0.6)*parseFloat($("s_comfort").value),q=function(v,s){return Math.round(v*f/s)*s};
+ Object.assign(S.lim,{w1:q(12,1),w2:q(20,1),g1:q(18,1),g2:q(28,1),s1:r1(q(0.5,0.1)),s2:r1(q(1.0,0.1)),z1:r1(q(1.5,0.1)),z2:r1(q(2.5,0.1)),p:8});
+ var hp=PLACES.filter(function(p){return p.n===$("s_home").value})[0];if(hp){var dest=S.route.length>1&&S.route[S.route.length-1].n!==hp.n?S.route.slice(1):[{lat:hp.lat-0.06,lon:hp.lon-0.09}];S.route=[{lat:hp.lat,lon:hp.lon,n:hp.n}].concat(dest);if(map)map.fitBounds(S.route.map(function(p){return [p.lat,p.lon]}),{padding:[40,40],maxZoom:12})}
+ suClose();refill();changed();
+};
+$("setupAgain").onclick=suOpen;
 
 /* night mode */
 function setNight(v){if(v)document.documentElement.setAttribute("data-night","");else document.documentElement.removeAttribute("data-night");$("night").setAttribute("aria-pressed",v?"true":"false");try{localStorage.setItem(KEY+"-night",v?"1":"0")}catch(e){}drawRoute()}
@@ -1223,14 +1393,14 @@ function learn(){
   if(Math.abs(burn-num(S.boat.burn))>=1)add("Across "+fu.length+" logged trip"+(fu.length>1?"s":"")+" you burned about "+burn+" L an hour, against the "+S.boat.burn+" L set for the boat. Update it?","boat.burn",burn)}
  $("learn").innerHTML=out.join("");
 }
-$("log").addEventListener("change",function(e){var d=e.target.dataset;if(d.rate!==undefined){tlog[+d.rate].rate=e.target.value;saveLog();learn()}else if(d.fuel!==undefined){tlog[+d.fuel].fuelUsed=num(e.target.value);saveLog();learn()}});
+$("log").addEventListener("change",function(e){var d=e.target.dataset;if(d.rate!==undefined){tlog[+d.rate].rate=e.target.value;saveLog();learn();season()}else if(d.fuel!==undefined){tlog[+d.fuel].fuelUsed=num(e.target.value);saveLog();learn();season()}});
 $("learn").addEventListener("click",function(e){var a=e.target.dataset.apply;if(!a)return;var kvp=a.split("="),pk=path(kvp[0]);pk[0][pk[1]]=parseFloat(kvp[1]);refill();render();learn()});
 function addLog(dec){
  var E=evaluate(S.trip.date,toMin(S.trip.time));if(!E.P.legs.length){$("logMsg").textContent="Add a route first.";return}
  var cs=E.P.legs.map(function(g){return g.c}).filter(Boolean);
  tlog.unshift({t:Date.now(),date:S.trip.date,time:S.trip.time,route:routeNames(),verdict:E.nodata&&!E.lv?"No forecast":WORD[E.lv],why:E.why.join("; "),src:mode==="live"?"Live forecast":"Own figures",dec:dec,hours:r1(E.hours),
   maxWind:cs.length?Math.max.apply(null,cs.map(function(c){return c.wind})):null,maxSea:cs.length?Math.max.apply(null,cs.map(function(c){return c.sea})):null});
- if(tlog.length>100)tlog.pop();saveLog();drawLog();$("logMsg").textContent="Logged as "+dec.toLowerCase()+". See the Checks tab.";
+ if(tlog.length>100)tlog.pop();saveLog();drawLog();season();$("logMsg").textContent="Logged as "+dec.toLowerCase()+". See the Checks tab.";
 }
 $("logGo").onclick=function(){addLog("Going")};$("logNo").onclick=function(){addLog("Not going")};
 $("logClear").onclick=function(){tlog=[];try{localStorage.removeItem(KEY+"-log")}catch(e){}drawLog()};
@@ -1247,7 +1417,10 @@ function showTab(){
  document.body.dataset.tab=t;if(map)map.invalidateSize();window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",showTab);
-openShared();initMap();showTab();drawTrail();render();
+var firstRun=false;try{firstRun=!localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"-setup")&&!/^#t=/.test(location.hash||"")}catch(e){}
+openShared();initMap();showTab();drawTrail();render();if(firstRun)suOpen();
+/* marks and "plan my day" lean on the Go map forecast, so fetch it quietly when there are marks */
+if(store("-marks").length&&!/claude/i.test(location.hostname))goLoad().then(function(){drawMarks()},function(){});
 try{if(localStorage.getItem(KEY+"-night")==="1")setNight(true)}catch(e){}
 if(!/claude/i.test(location.hostname))loadLive();
 })();
