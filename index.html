@@ -135,6 +135,15 @@ textarea{width:100%;font:400 .82rem/1.5 var(--mono);background:var(--paper);colo
 #gear small{display:block;color:var(--ink2);font-size:.82rem;margin-top:2px}
 #gear .rec{opacity:.9}
 #gear .pill{font-size:.62rem;padding:3px 7px;vertical-align:2px;margin-left:4px;color:var(--stop);background:var(--stop-bg)}
+.ticks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ticks li{padding:11px 0;border-top:1px solid var(--line)}
+.ticks li:first-child{border-top:0;padding-top:0}
+.ticks label{flex-direction:row;gap:12px;align-items:center;font:400 .98rem/1.35 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+.ticks input:checked+span{color:var(--ink2);text-decoration:line-through}
+#mayday{margin:0;white-space:pre-wrap;font:500 .95rem/1.55 var(--mono);background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--stop-s);border-radius:10px;padding:12px}
+#dates{display:flex;flex-direction:column;gap:10px}
+.drow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:end}
+.drow .pill{margin-bottom:13px}
 /* under way */
 #uw:not([hidden]){display:flex;flex-direction:column;gap:12px}
 #uwTools:not([hidden]){display:flex;flex-direction:column;gap:10px}
@@ -218,6 +227,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <button id="gpxOut" type="button">Export GPX</button>
     <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml,application/xml" hidden>
   </div>
+  <div class="row">
+    <select id="routeSel" aria-label="Saved routes"></select>
+    <button id="routeSave" type="button">Save route</button>
+    <button id="routeDel" type="button">Delete</button>
+  </div>
   <div id="map"></div>
   <p id="toast" role="status"></p>
   <p class="note">The dashed line is roughly 4 nm from the mainland. Sea marks come from OpenSeaMap and are incomplete, and the map shows no depths. Check the route against a proper chart.</p>
@@ -243,6 +257,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <div class="kv" id="uwKv"></div>
   </div>
 </section>
+<section>
+  <h2>Mayday script</h2>
+  <p class="note">For a life-threatening emergency. Say it on VHF channel 16, slowly, and repeat until answered. By phone, call 000.</p>
+  <pre id="mayday"></pre>
+</section>
 </div>
 <div data-panel="plan">
 <section>
@@ -256,10 +275,12 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   </div>
   <p class="note">Read the shallowest depth off a proper chart. The check adds the forecast tide and takes off your draft.</p>
   <label class="check"><input type="checkbox" id="t_ret" data-k="trip.ret"> Return the same way</label>
+  <label class="check"><input type="checkbox" id="t_crew" data-k="trip.crew"> Kids or first-timers aboard (tightens every limit by 20%)</label>
 </section>
 <section>
   <h2>Conditions</h2>
   <p class="note" id="liveMsg">Check the <a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a> before you leave.</p>
+  <p class="note" id="breeze" hidden></p>
   <div id="manualBox">
   <p id="condTag">Example conditions. Replace with the forecast for your day.</p>
   <fieldset>
@@ -305,6 +326,12 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 </div>
 <div data-panel="checks" class="off">
 <section>
+  <h2>Pre-launch checklist</h2>
+  <p class="note" id="preLead"></p>
+  <ul id="pre" class="ticks"></ul>
+  <div class="row"><button id="preReset" type="button">Reset for a new trip</button></div>
+</section>
+<section>
   <h2>Fuel and daylight</h2>
   <div class="bar2" role="img" aria-label="Fuel needed against fuel aboard"><i id="fuelBar"></i><u title="Two thirds of fuel aboard"></u></div>
   <p class="note">Bar shows fuel needed against fuel aboard. The line marks two thirds, which keeps a third in reserve.</p>
@@ -341,6 +368,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <div data-panel="setup" class="off">
 <section>
   <h2>Boat</h2>
+  <div class="row">
+    <select id="boatSel" aria-label="Saved boats"></select>
+    <button id="boatSave" type="button">Save boat</button>
+    <button id="boatDel" type="button">Delete</button>
+  </div>
   <div>
     <div class="grid">
       <label>Name<input type="text" id="b_name" data-k="boat.name"></label>
@@ -350,6 +382,8 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
       <label>Fuel aboard L<input type="number" id="b_fuel" data-k="boat.fuel" min="0" inputmode="decimal"></label>
       <label>Draft m<input type="number" id="b_draft" data-k="boat.draft" min="0" step="0.05" inputmode="decimal"></label>
       <label>Mean sea level above chart datum m<input type="number" id="b_datum" data-k="boat.datum" min="0" step="0.05" inputmode="decimal"></label>
+      <label>Rated for how many people<input type="number" id="b_max" data-k="boat.maxPax" min="1" step="1" inputmode="numeric"></label>
+      <label>Rego or call sign<input type="text" id="b_rego" data-k="boat.rego" placeholder="optional"></label>
     </div>
     <p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p>
   </div>
@@ -371,6 +405,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <div class="row"><button id="suggest" type="button">Suggest limits for this hull length</button></div>
     <p class="note">These are rule-of-thumb starting points for a 5 m class aluminium boat, not official figures. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p>
   </div>
+</section>
+<section>
+  <h2>Expiry and renewal dates</h2>
+  <p class="note">Anything expired by the day of the trip is flagged on the Plan tab.</p>
+  <div id="dates"></div>
 </section>
 <p class="note" id="offMsg"></p>
 <footer>A planning aid, not a safety guarantee. Forecast models miss local effects and the map shows no depths. The skipper decides.</footer>
@@ -398,14 +437,14 @@ function perth(off){return new Date(Date.now()+8*3600e3+(off||0)*864e5).toISOStr
 function addDays(d,n){return new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10)}
 function dayLabel(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",timeZone:"UTC"})}
 var S={
- boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6},
+ boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:""},
  lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8},
- trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0},
+ trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
  route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
- gear:{},brief:{lj:"",epirb:""},view:"metro"
+ gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},view:"metro"
 };
-try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var mode="manual",live={},liveAt=0;
 
@@ -450,7 +489,7 @@ function condAt(lat,lon,min,date){
  return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
 }
 function rate(c){
- var l=S.lim,why=[],lv=0;
+ var f=S.trip.crew?0.8:1,l={};["w1","w2","g1","g2","s1","s2","z1","z2"].forEach(function(k){l[k]=Math.round(num(S.lim[k])*f*10)/10});l.p=S.lim.p;var why=[],lv=0;
  function chk(v,a,b,label,unit){v=unit===" kn"?Math.round(v):r1(v);if(v>num(b)){lv=Math.max(lv,2);why.push(label+" "+v+unit+" is over your "+b+unit+" no-go limit")}else if(v>num(a)){lv=Math.max(lv,1);why.push(label+" "+v+unit+" is over "+a+unit)}}
  chk(c.wind,l.w1,l.w2,"wind"," kn");chk(c.gust,l.g1,l.g2,"gusts"," kn");chk(c.sea,l.s1,l.s2,"sea"," m");
  var z=c.swell>num(l.z2)?2:c.swell>num(l.z1)?1:0;
@@ -516,9 +555,10 @@ function evaluate(date,start){
  if(depth>0&&P.legs.length){var known=W&&W.tideMin!=null;uk=depth+(known?W.tideMin+num(S.boat.datum):0)-num(S.boat.draft);
   if(uk<0.3){dp=2;why.push("Depth: only "+r1(uk)+" m under the hull at the shallowest point"+(known?" at the lowest tide of the trip":""))}
   else if(uk<1){dp=1;why.push("Depth: "+r1(uk)+" m under the hull at the shallowest point"+(known?" at the lowest tide of the trip":""))}}
+ var ld=0;if(P.legs.length&&num(S.boat.maxPax)>0&&num(S.trip.pax)>num(S.boat.maxPax)){ld=2;why.push("Load: "+S.trip.pax+" aboard and the boat is rated for "+S.boat.maxPax)}
  var age=mode==="live"&&liveAt?(Date.now()-liveAt)/3600e3:0,st=0;
  if(age>=6){st=1;why.push("Forecast is "+Math.round(age)+" hours old. Refresh it when you have signal")}
- return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
+ return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st,ld),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
 }
 
 function render(){
@@ -570,6 +610,18 @@ function render(){
  $("plan").value=P.legs.length?["TRIP PLAN, "+S.trip.date,"Boat: "+S.boat.name+", "+S.boat.len+" m","People aboard: "+S.trip.pax,"Route: "+names,"Leaving: "+hm(P.start)+" from "+name(S.route[0]),"Expected back: "+hm(P.end),"Furthest offshore: about "+r1(off)+" nm","Fuel aboard: "+Math.round(E.fuel)+" L, needs about "+Math.round(E.need)+" L","If you have not heard from me by "+hm(P.end+60)+", call me. If there is no answer, call Water Police on 9442 8600, or 000 in an emergency."].join("\n"):"";
  $("condTag").hidden=mode==="live"||S.cond.edited;
  $("manualBox").hidden=mode==="live";
+ /* pre-launch, dates, sea breeze, mayday */
+ var done=PRE.filter(function(_,i){return S.pre[i]}).length;
+ $("pre").innerHTML=PRE.map(function(t,i){return '<li><label><input type="checkbox" id="pre_'+i+'" data-p="'+i+'"'+(S.pre[i]?" checked":"")+"><span>"+t+"</span></label></li>"}).join("");
+ $("preLead").textContent=done+" of "+PRE.length+" done.";
+ var tripDay=Date.parse(S.trip.date+"T00:00:00Z"),lapsed=[];
+ DATES.forEach(function(d){var v=S.dates[d[0]],el=$("ds_"+d[0]);if(!v){el.className="pill none";el.textContent="Not set";return}
+  var days=Math.round((Date.parse(v+"T00:00:00Z")-tripDay)/864e5);
+  if(days<0){el.className="pill stop";el.textContent="Lapsed";lapsed.push(d[1].toLowerCase().replace(/ (expires?|due|renews)$/,""))}
+  else if(days<=30){el.className="pill warn";el.textContent=days+" days left"}else{el.className="pill go";el.textContent="OK"}});
+ if(P.legs.length&&lapsed.length){why.push("Out of date by the trip day: "+lapsed.join(", "));$("vWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("")}
+ var bz=$("breeze"),sb=mode==="live"&&P.legs.length?seaBreeze(S.trip.date,P.legs[0]):null;bz.hidden=!sb;if(sb)bz.textContent=sb;
+ mayday();
  /* briefing */
  var bl=S.brief.lj||"[say where]",be=S.brief.epirb||"[say where]";
  $("brief").innerHTML=(P.legs.length?["We are going "+esc(names)+", leaving at "+hm(P.start)+" and due back about "+hm(P.end)+".",
@@ -643,6 +695,10 @@ $("undo").onclick=function(){S.route.pop();render()};
 $("clear").onclick=function(){S.route=[];render()};
 $("view").value=S.view;$("view").onchange=function(){S.view=this.value;if(map)map.fitBounds(VIEWS[S.view]);save()};
 
+/* expiry dates: rows are built before the inputs are bound */
+var DATES=[["flares","Flares expire"],["epirb","EPIRB battery expires"],["lj","Lifejacket service due"],["rego","Boat rego due"],["trailer","Trailer rego due"],["ins","Insurance renews"],["service","Engine service due"]];
+$("dates").innerHTML=DATES.map(function(d){return '<div class="drow"><label>'+d[1]+'<input type="date" id="d_'+d[0]+'" data-k="dates.'+d[0]+'"></label><span class="pill none" id="ds_'+d[0]+'">Not set</span></div>'}).join("");
+var PRE=["Bungs in","Fuel checked, cap tight","Battery on, engine starts","Kill cord attached","Radio check done","Lifejackets out and sized for everyone","EPIRB and flares aboard","Anchor and line ready to run","Tie-downs off, trailer lights unplugged","Phone charged and in a dry bag","Shore contact has the trip plan","Forecast and warnings checked today"];
 /* inputs */
 document.querySelectorAll(".dirsel").forEach(function(s){s.innerHTML=DIRS.map(function(d){return "<option>"+d+"</option>"}).join("")});
 function path(k){var p=k.split("."),o=S;for(var i=0;i<p.length-1;i++)o=o[p[i]];return [o,p[p.length-1]]}
@@ -758,7 +814,7 @@ function underway(){
   if(anchor)L.circle([anchor.lat,anchor.lon],{radius:anchor.r,color:"#b3261e",weight:2,dashArray:"4 4",fillOpacity:.06,interactive:false}).addTo(posLayer);
   L.circle([pos.lat,pos.lon],{radius:Math.min(pos.acc||0,500),color:"#1f6feb",weight:1,fillOpacity:.12,interactive:false}).addTo(posLayer);
   L.circleMarker([pos.lat,pos.lon],{radius:7,color:"#ffffff",weight:2,fillColor:"#1f6feb",fillOpacity:1,interactive:false}).addTo(posLayer)}
- $("uw").hidden=false;$("uwTools").hidden=false;
+ $("uw").hidden=false;$("uwTools").hidden=false;mayday();
  if(anchor){var am=dist(pos,anchor)*1852,msg=$("anchorMsg");msg.hidden=false;
   if((pos.acc||0)>anchor.r){msg.className="warn";msg.textContent="Anchor alarm paused. The position fix (±"+Math.round(pos.acc)+" m) is too loose for a "+anchor.r+" m radius."}
   else if(am>anchor.r){msg.className="stop";msg.textContent="ANCHOR ALARM. You are "+Math.round(am)+" m from where you set it, outside the "+anchor.r+" m radius.";beep()}
@@ -799,6 +855,34 @@ if("serviceWorker" in navigator&&location.hostname&&!/claude/i.test(location.hos
  navigator.serviceWorker.register("sw.js").then(function(){$("offMsg").textContent="Saved on this device. The page, the last forecast and any map areas you have looked at still work without signal."},function(){});
 }
 window.addEventListener("online",function(){if(mode==="live"||!S.cond.edited)loadLive(true)});
+
+/* sea breeze: first hour the wind is onshore (S through W) and above the marginal wind limit */
+function seaBreeze(date,g){
+ var L=live[liveKey((g.a.lat+g.b.lat)/2,(g.a.lon+g.b.lon)/2)];if(!L)return null;
+ var lim=num(S.lim.w1)*(S.trip.crew?0.8:1),start=null,peak=0,peakH=null,seen=false;
+ for(var hr=8;hr<=19;hr++){var i=L.time.indexOf(date+"T"+("0"+hr).slice(-2)+":00");if(i<0||L.wind[i]==null)continue;seen=true;
+  var on=L.dir[i]>=170&&L.dir[i]<=290;if(on&&L.wind[i]>lim&&start===null)start=hr;if(on&&L.wind[i]>peak){peak=L.wind[i];peakH=hr}}
+ if(!seen)return null;
+ return start===null?"No sea breeze above "+Math.round(lim)+" kn in the model for "+dayLabel(date)+".":"Sea breeze on "+dayLabel(date)+": goes over "+Math.round(lim)+" kn from about "+("0"+start).slice(-2)+":00, peaking near "+Math.round(peak)+" kn around "+("0"+peakH).slice(-2)+":00.";
+}
+function mayday(){
+ var n=(S.boat.name||"[boat name]").toUpperCase(),where=pos&&watchId!==null?dmm(pos.lat,"N","S").replace("°"," degrees ").replace("'"," minutes ")+", "+dmm(pos.lon,"E","W").replace("°"," degrees ").replace("'"," minutes "):"[read latitude and longitude off the GPS, or start tracking on this tab]";
+ $("mayday").textContent=["MAYDAY, MAYDAY, MAYDAY","This is "+n+", "+n+", "+n+(S.boat.rego?" ("+S.boat.rego+")":""),"MAYDAY "+n,"My position is "+where,"[Say what is wrong: sinking, fire, person overboard, medical]","I require immediate assistance",S.trip.pax+" people on board","We are a "+S.boat.len+" metre boat","Over"].join("\n");
+}
+/* saved routes and boats */
+function store(k,v){if(v===undefined){try{return JSON.parse(localStorage.getItem(KEY+k)||"[]")||[]}catch(e){return []}}try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}
+function fillSel(id,list,first){$(id).innerHTML="<option value=''>"+first+"</option>"+list.map(function(x,i){return '<option value="'+i+'">'+esc(x.n)+"</option>"}).join("")}
+function drawSaved(){fillSel("routeSel",store("-routes"),"Saved routes");fillSel("boatSel",store("-boats"),"Saved boats")}
+function upsert(k,item){var l=store(k).filter(function(x){return x.n!==item.n});l.unshift(item);store(k,l.slice(0,30));drawSaved()}
+$("routeSave").onclick=function(){if(S.route.length<2){toast("Add at least two waypoints first.");return}upsert("-routes",{n:routeNames(),route:S.route,ret:S.trip.ret});toast("Route saved.")};
+$("routeSel").onchange=function(){var r=store("-routes")[this.value];if(!r)return;S.route=JSON.parse(JSON.stringify(r.route));S.trip.ret=!!r.ret;$("t_ret").checked=S.trip.ret;if(map)map.fitBounds(S.route.map(function(p){return [p.lat,p.lon]}),{padding:[30,30],maxZoom:13});changed()};
+$("routeDel").onclick=function(){var i=$("routeSel").value;if(i==="")return;var l=store("-routes");l.splice(+i,1);store("-routes",l);drawSaved()};
+$("boatSave").onclick=function(){upsert("-boats",{n:S.boat.name||"Boat",boat:JSON.parse(JSON.stringify(S.boat)),lim:JSON.parse(JSON.stringify(S.lim))})};
+$("boatSel").onchange=function(){var b=store("-boats")[this.value];if(!b)return;Object.assign(S.boat,b.boat);Object.assign(S.lim,b.lim);refill();render()};
+$("boatDel").onclick=function(){var i=$("boatSel").value;if(i==="")return;var l=store("-boats");l.splice(+i,1);store("-boats",l);drawSaved()};
+$("pre").addEventListener("change",function(e){var i=e.target.dataset.p;if(i!==undefined){S.pre[i]=e.target.checked;render()}});
+$("preReset").onclick=function(){S.pre={};render()};
+drawSaved();
 
 /* night mode */
 function setNight(v){if(v)document.documentElement.setAttribute("data-night","");else document.documentElement.removeAttribute("data-night");$("night").setAttribute("aria-pressed",v?"true":"false");try{localStorage.setItem(KEY+"-night",v?"1":"0")}catch(e){}drawRoute()}
