@@ -97,6 +97,13 @@ textarea{width:100%;font:400 .82rem/1.5 var(--mono);background:var(--paper);colo
 .tile b{font:500 .98rem/1.3 var(--mono);letter-spacing:-.01em;overflow-wrap:anywhere}
 /* map */
 #map{width:100%;height:min(56vh,440px);min-height:300px;border:1px solid var(--line);border-radius:12px;background:var(--water);font-family:var(--body);z-index:0}
+.pnr{display:block;width:16px;height:16px;background:var(--panel);border:3px solid var(--route);transform:rotate(45deg);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#goBtn[aria-pressed="true"]{background:var(--route);border-color:var(--route);color:#fff}
+#goBox:not([hidden]){display:flex;flex-direction:column;gap:10px}
+#goBox input[type=range]{padding:0;min-height:44px;accent-color:var(--route);background:none;border:0}
+#goT{font-family:var(--mono);color:var(--ink);margin-left:4px}
+.gw{display:flex;flex-direction:column;align-items:center;font:600 10px/1 var(--mono);color:#0e2233;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.gw svg{width:14px;height:14px;display:block}
 .wp{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;font:600 13px var(--mono);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #toast{font-size:.85rem;color:var(--stop);margin:0}
 #toast:empty{display:none}
@@ -157,6 +164,47 @@ footer{font-size:.8rem;color:var(--ink2);padding:0 4px}
 #night{min-height:0;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);border:0;color:var(--on-navy);display:flex;align-items:center;justify-content:center;box-shadow:none}
 #night[aria-pressed="true"]{background:var(--on-navy);color:var(--navy)}
 #logRow{padding:0 16px 16px}
+#vSum{margin:0;padding:14px 16px;font-size:1.02rem;line-height:1.45;border-bottom:1px solid var(--line)}
+#vSum:empty{display:none}
+#vConf{padding:10px 16px 0}
+#vConf:empty{display:none}
+#fixes{padding:0 16px 14px;display:flex;flex-direction:column;gap:8px}
+#fixes:empty{display:none}
+#fixes b{font:600 .78rem var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+#fixes button{text-align:left;border-left:5px solid var(--go-s);line-height:1.3}
+:root{--s1:#1f5fa8;--s2:#b4127a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s1:#5a9de6;--s2:#de5aa6}}
+:root[data-theme="dark"]{--s1:#5a9de6;--s2:#de5aa6}
+:root[data-night]{--s1:#ff5546;--s2:#ff9a8f}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.chart text{font:500 9px var(--mono);fill:var(--ink2)}
+.chart text.nm{font:600 9.5px var(--display);fill:var(--ink);letter-spacing:.04em}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .zg{fill:var(--go-s);opacity:.10}.chart .zw{fill:#e39a1c;opacity:.16}.chart .zs{fill:var(--stop-s);opacity:.16}
+.chart .sp{fill:var(--s1);opacity:.20}
+.chart .a{fill:none;stroke:var(--s1);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .b{fill:none;stroke:var(--s2);stroke-width:1.8;stroke-linejoin:round;stroke-dasharray:5 3}
+.chart .la{stroke:var(--s1);stroke-width:1;stroke-dasharray:2 3}.chart .lb{stroke:var(--s2);stroke-width:1;stroke-dasharray:2 3}
+.chart .band{fill:var(--ink);opacity:.07}.chart .bar{fill:var(--ink)}
+.chart .arw{fill:var(--ink2)}
+.chart .cur{stroke:var(--ink);stroke-width:1}
+.chart .da{fill:var(--s1);stroke:var(--panel);stroke-width:2}.chart .db{fill:var(--s2);stroke:var(--panel);stroke-width:2}
+.read{margin:0;font:500 .92rem/1.4 var(--mono);min-height:2.6em}
+.read:empty{display:none}
+.read b{font-weight:600}
+.read i{display:inline-block;width:14px;height:0;border-top:2.5px solid var(--s1);vertical-align:middle;margin-right:5px}
+.read i.k2{border-top:2px dashed var(--s2)}
+#week{display:flex;flex-direction:column;gap:6px}
+#week:empty{display:none}
+.wrow{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.wname{font:600 .9rem var(--display);margin-top:4px}
+.wrow span{font:500 .68rem var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);text-align:center}
+.wrow .cell{height:38px;font:500 .72rem var(--mono);color:#fff}
+.wrow .cell.none{color:var(--ink2)}
+#learn{display:flex;flex-direction:column;gap:8px}
+#learn:empty{display:none}
+#learn div{border:1px solid var(--line);border-left:5px solid var(--route);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:.93rem}
+.entry .grid{margin-top:4px}
 #brief{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
 #log{display:flex;flex-direction:column}
 #log:empty::before{content:"Nothing logged yet.";color:var(--ink2);font-size:.9rem}
@@ -205,8 +253,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <div data-panel="plan">
 <section id="verdict" aria-live="polite">
   <div class="vband"><small>Trip check</small><div id="vHead"></div></div>
+  <p id="vSum"></p>
   <div id="vStats" class="kv three"></div>
+  <p class="note" id="vConf"></p>
   <ul id="vWhy"></ul>
+  <div id="fixes"></div>
   <div class="row" id="logRow"><button id="logGo" type="button">Log it: going</button><button id="logNo" type="button">Log it: not going</button><span class="note" id="logMsg"></span></div>
 </section>
 </div>
@@ -232,7 +283,16 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <button id="routeSave" type="button">Save route</button>
     <button id="routeDel" type="button">Delete</button>
   </div>
+  <div class="row"><button id="goBtn" type="button" aria-pressed="false">Show the Go map</button></div>
   <div id="map"></div>
+  <div id="goBox" hidden>
+    <div class="grid">
+      <label>Day<select id="goDay"></select></label>
+      <label>Time <span id="goT"></span><input type="range" id="goHour" min="5" max="19" step="1" value="7"></label>
+    </div>
+    <div class="row"><button id="goPlay" type="button">Play the day</button><span class="key"><span><i style="background:var(--go-s)"></i>Within limits</span><span><i style="background:#e39a1c"></i>Marginal</span><span><i style="background:var(--stop-s)"></i>Outside</span></span></div>
+    <p class="note" id="goMsg"></p>
+  </div>
   <p id="toast" role="status"></p>
   <p class="note">The dashed line is roughly 4 nm from the mainland. Sea marks come from OpenSeaMap and are incomplete, and the map shows no depths. Check the route against a proper chart.</p>
 </section>
@@ -270,12 +330,16 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <label>Date<input type="date" id="t_date" data-k="trip.date"></label>
     <label>Depart<input type="time" id="t_time" data-k="trip.time"></label>
     <label>Hours at destination<input type="number" id="t_stop" data-k="trip.stopH" min="0" step="0.5" inputmode="decimal"></label>
+    <label>Nights away<input type="number" id="t_nights" data-k="trip.nights" data-blank="1" min="0" max="6" step="1" inputmode="numeric" placeholder="0"></label>
+    <label>Return leaves at<input type="time" id="t_ret_time" data-k="trip.retTime"></label>
     <label>People aboard<input type="number" id="t_pax" data-k="trip.pax" min="1" step="1" inputmode="numeric"></label>
     <label>Shallowest charted depth on the route m<input type="number" id="t_depth" data-k="trip.depth" data-blank="1" min="0" step="0.1" inputmode="decimal" placeholder="optional"></label>
   </div>
   <p class="note">Read the shallowest depth off a proper chart. The check adds the forecast tide and takes off your draft.</p>
   <label class="check"><input type="checkbox" id="t_ret" data-k="trip.ret"> Return the same way</label>
   <label class="check"><input type="checkbox" id="t_crew" data-k="trip.crew"> Kids or first-timers aboard (tightens every limit by 20%)</label>
+  <label class="check"><input type="checkbox" id="t_slow" data-k="trip.slow"> Slow down on marginal and rough legs</label>
+  <p class="note">With one or more nights away, the return leaves at the time above on that later day and hours at destination is ignored.</p>
 </section>
 <section>
   <h2>Conditions</h2>
@@ -320,7 +384,25 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <p class="note">Each square runs the whole trip, both ways, leaving on that hour.</p>
 </section>
 <section>
+  <h2>Wind and gusts</h2>
+  <p class="read" id="tread"></p>
+  <div id="tline" class="chart"></div>
+  <p class="note" id="tnote"></p>
+</section>
+<section>
+  <h2>Sea and swell</h2>
+  <p class="read" id="sread"></p>
+  <div id="sline" class="chart"></div>
+  <p class="note">Sea is the wind chop and swell is the long rolling wave, both in metres. Dashed lines are your marginal limits for each. Drag across either chart to read any time.</p>
+</section>
+<section>
+  <h2>Your saved routes this week</h2>
+  <p class="note" id="weekMsg"></p>
+  <div id="week"></div>
+</section>
+<section>
   <h2>Leg by leg</h2>
+  <div id="ramp" class="kv"></div>
   <div id="legs"></div>
 </section>
 </div>
@@ -347,7 +429,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <h2>Shore contact</h2>
   <p class="note">Send this to whoever is waiting at home before you leave.</p>
   <textarea id="plan" readonly rows="9"></textarea>
-  <div class="row"><button id="copy" type="button">Copy trip plan</button><button id="print" type="button">Print trip card</button><span class="note" id="copyMsg"></span></div>
+  <div class="row"><button id="copy" type="button">Copy trip plan</button><button id="print" type="button">Print trip card</button><button id="ics" type="button">Add to calendar</button><button id="link" type="button">Copy trip link</button><span class="note" id="copyMsg"></span></div>
 </section>
 <section>
   <h2>Passenger briefing</h2>
@@ -361,6 +443,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <section>
   <h2>Trip log</h2>
   <p class="note">Each check you log from the Plan tab is kept here with the forecast verdict and your decision.</p>
+  <div id="learn"></div>
   <div id="log"></div>
   <div class="row"><button id="logCsv" type="button">Export log</button><button id="logClear" type="button">Clear log</button></div>
 </section>
@@ -384,6 +467,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
       <label>Mean sea level above chart datum m<input type="number" id="b_datum" data-k="boat.datum" min="0" step="0.05" inputmode="decimal"></label>
       <label>Rated for how many people<input type="number" id="b_max" data-k="boat.maxPax" min="1" step="1" inputmode="numeric"></label>
       <label>Rego or call sign<input type="text" id="b_rego" data-k="boat.rego" placeholder="optional"></label>
+      <label>Show wind speed in<select id="b_units" data-k="units"><option value="kn">Knots</option><option value="kmh">km/h</option><option value="ms">m/s</option></select></label>
     </div>
     <p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p>
   </div>
@@ -439,12 +523,12 @@ function dayLabel(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",
 var S={
  boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:""},
  lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8},
- trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false},
+ trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false,slow:true,nights:0,retTime:"09:00"},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
  route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
- gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},view:"metro"
+ gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},units:"kn",view:"metro"
 };
-try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var mode="manual",live={},liveAt=0;
 
@@ -474,29 +558,33 @@ function hm(min){var m=Math.round(min),d=Math.floor(m/1440);m=((m%1440)+1440)%14
 function toMin(s){var p=(s||"0:0").split(":");return (+p[0])*60+(+p[1]||0)}
 function num(v){v=parseFloat(v);return isFinite(v)?v:0}
 function r1(v){return Math.round(v*10)/10}
+/* wind speeds are held in knots and shown in the unit chosen on the Boat tab */
+function ws(v){return S.units==="kmh"?Math.round(v*1.852)+" km/h":S.units==="ms"?r1(v*0.5144)+" m/s":Math.round(v)+" kn"}
 
 /* conditions */
 function liveKey(lat,lon){return lat.toFixed(1)+","+lon.toFixed(1)}
 function condAt(lat,lon,min,date){
  if(mode==="live"){
   var L=live[liveKey(lat,lon)];if(!L)return null;
-  var d=new Date(Date.parse(date+"T00:00:00Z")+Math.round(min/60)*3600e3),k=d.toISOString().slice(0,13)+":00",i=L.time.indexOf(k);
+  var base=Date.parse(date+"T00:00:00Z")+min*60e3,h0=Math.floor(base/3600e3)*3600e3,fr=(base-h0)/3600e3,i=L.time.indexOf(new Date(h0).toISOString().slice(0,13)+":00");
   if(i<0||L.wind[i]==null)return null;
-  var x=function(a){return a&&a[i]!=null?a[i]:null};
-  return {wind:L.wind[i],gust:L.gust[i],deg:L.dir[i],sea:L.sea[i]||0,swell:L.swell[i]||0,per:L.per[i]||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),wind2:x(L.w2),gust2:x(L.g2),sdir:x(L.sdir),src:"Model for "+k.slice(11)};
+  var j=i+1<L.time.length&&L.wind[i+1]!=null?i+1:i,n=fr>=0.5?j:i;
+  var lp=function(a){if(!a||a[i]==null)return null;return a[j]==null?a[i]:a[i]+(a[j]-a[i])*fr},x=function(a){return a&&a[n]!=null?a[n]:null};
+  return {wind:lp(L.wind),gust:lp(L.gust),deg:L.dir[n],sea:lp(L.sea)||0,swell:lp(L.swell)||0,per:x(L.per)||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),wlo:lp(L.wlo),whi:lp(L.whi),ghi:lp(L.ghi),nm:L.nm||1,sdir:x(L.sdir),src:(L.nm>1?"Median of "+L.nm+" models":"Model")+" at "+hm(min)};
  }
  var after=(min%1440)>=toMin(S.cond.change),c=after?S.cond.pm:S.cond.am;
  return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
 }
 function rate(c){
  var f=S.trip.crew?0.8:1,l={};["w1","w2","g1","g2","s1","s2","z1","z2"].forEach(function(k){l[k]=Math.round(num(S.lim[k])*f*10)/10});l.p=S.lim.p;var why=[],lv=0;
- function chk(v,a,b,label,unit){v=unit===" kn"?Math.round(v):r1(v);if(v>num(b)){lv=Math.max(lv,2);why.push(label+" "+v+unit+" is over your "+b+unit+" no-go limit")}else if(v>num(a)){lv=Math.max(lv,1);why.push(label+" "+v+unit+" is over "+a+unit)}}
+ function chk(v,a,b,label,unit){var kn=unit===" kn",sh=function(x){return kn?ws(x):x+unit};v=kn?Math.round(v):r1(v);if(v>num(b)){lv=Math.max(lv,2);why.push(label+" "+sh(v)+" is over your "+sh(b)+" no-go limit")}else if(v>num(a)){lv=Math.max(lv,1);why.push(label+" "+sh(v)+" is over "+sh(a))}}
  chk(c.wind,l.w1,l.w2,"wind"," kn");chk(c.gust,l.g1,l.g2,"gusts"," kn");chk(c.sea,l.s1,l.s2,"sea"," m");
  var z=c.swell>num(l.z2)?2:c.swell>num(l.z1)?1:0;
  if(c.swell>1&&c.per>0&&c.per<num(l.p)){z=Math.min(2,z+1);why.push("swell "+r1(c.swell)+" m at a short "+r1(c.per)+" s")}
  else if(z)why.push("swell "+r1(c.swell)+" m is over "+(z===2?l.z2:l.z1)+" m");
  lv=Math.max(lv,z);
- if(c.wind2!=null&&Math.abs(c.wind2-c.wind)>=5){lv=Math.max(lv,1);why.push("the two weather models disagree on wind, "+Math.round(c.wind)+" kn against "+Math.round(c.wind2)+" kn")}
+ if(c.nm>1&&c.whi!=null){if(c.whi>l.w2&&c.wind<=l.w2){lv=Math.max(lv,1);why.push("one model has the wind at "+ws(c.whi)+", over your no-go limit")}else if(c.whi-c.wlo>=6){lv=Math.max(lv,1);why.push("the models range from "+ws(c.wlo)+" to "+ws(c.whi)+" of wind")}}
+ if(c.sdir!=null&&c.swell>=1&&c.wind>l.w1&&Math.abs(((c.deg-c.sdir+540)%360)-180)>=135){lv=Math.max(lv,1);why.push("wind blowing against the swell, so expect a steeper sea than the heights suggest")}
  if(c.code!=null&&c.code>=95){lv=2;why.push("thunderstorms forecast")}
  else if(c.code===45||c.code===48){lv=Math.max(lv,1);why.push("fog forecast")}
  if(c.vis!=null){if(c.vis<1852){lv=2;why.push("visibility under 1 nm")}else if(c.vis<3704){lv=Math.max(lv,1);why.push("visibility under 2 nm")}}
@@ -522,9 +610,10 @@ function plan(date,start){
   var a=pts[i],b=pts[i+1],d=dist(a,b),t0=t,t1=t+d/sp*60,mid={lat:(a.lat+b.lat)/2,lon:(a.lon+b.lon)/2};
   var n=Math.max(2,Math.ceil(d/0.25));for(var k=0;k<=n;k++)maxOff=Math.max(maxOff,offshore(a.lat+(b.lat-a.lat)*k/n,a.lon+(b.lon-a.lon)*k/n));
   var ref=null;PLACES.forEach(function(p){if(!p.r)return;var dd=dist(mid,p);if(!ref||dd<ref.d)ref={n:p.n,d:dd}});
-  var c=condAt(mid.lat,mid.lon,(t0+t1)/2,date);
-  legs.push({a:a,b:b,d:d,brg:bearing(a,b),t0:t0,t1:t1,c:c,r:c?rate(c):null,ref:ref,ret:i>=turn});
-  total+=d;t=t1;if(i===turn-1&&S.trip.ret)t+=num(S.trip.stopH)*60;
+  var c=condAt(mid.lat,mid.lon,(t0+t1)/2,date),r=c?rate(c):null,v=sp;
+  if(S.trip.slow&&r&&r.lv>0){v=sp*(r.lv===2?0.6:0.75);t1=t0+d/v*60;c=condAt(mid.lat,mid.lon,(t0+t1)/2,date)||c;r=rate(c)}
+  legs.push({a:a,b:b,d:d,brg:bearing(a,b),t0:t0,t1:t1,c:c,r:r,v:v,ref:ref,ret:i>=turn});
+  total+=d;t=t1;if(i===turn-1&&S.trip.ret){var ng=Math.round(num(S.trip.nights));t=ng>0?Math.max(t,ng*1440+toMin(S.trip.retTime)):t+num(S.trip.stopH)*60}
  }
  return {legs:legs,total:total,maxOff:maxOff,end:t,start:start};
 }
@@ -541,14 +630,15 @@ function span(date,t0,t1,g){
 function evaluate(date,start){
  var P=plan(date,start),lv=0,why=[],nodata=false;
  P.legs.forEach(function(g,i){if(g.r){lv=Math.max(lv,g.r.lv);if(g.r.lv)why.push("Leg "+(i+1)+(g.ret?" (return)":"")+": "+g.r.why.join(", "))}else nodata=true});
- var hours=P.legs.reduce(function(s,g){return s+(g.t1-g.t0)/60},0),base=hours*num(S.boat.burn),rough=lv>0,need=base*(rough?1.25:1),fuel=num(S.boat.fuel);
+ var hours=P.legs.reduce(function(s,g){return s+(g.t1-g.t0)/60},0),base=hours*num(S.boat.burn),rough=lv>0,need=base*(rough&&!S.trip.slow?1.25:1),fuel=num(S.boat.fuel);
  var fl=need>fuel?2:need>fuel*2/3?1:0;
  if(fl===2)why.push("Fuel: needs "+Math.round(need)+" L and you have "+Math.round(fuel)+" L");
  else if(fl===1)why.push("Fuel: "+Math.round(need)+" L eats into your one-third reserve");
  var p0=S.route[0]||{lat:-31.95,lon:115.7},rise=sun(date,p0.lat,p0.lon,true),set=sun(date,p0.lat,p0.lon,false),dl=0;
  if(P.legs.length){
-  if(P.end>set){dl=2;why.push("Daylight: back at "+hm(P.end)+", after sunset at "+hm(set))}
-  else if(P.end>set-45){dl=1;why.push("Daylight: back only "+Math.round(set-P.end)+" min before sunset")}
+  var ed=Math.floor(P.end/1440),em=P.end-ed*1440;if(ed>0)set=sun(addDays(date,ed),p0.lat,p0.lon,false);
+  if(em>set){dl=2;why.push("Daylight: back at "+hm(P.end)+", after sunset at "+hm(set))}
+  else if(em>set-45){dl=1;why.push("Daylight: back only "+Math.round(set-em)+" min before sunset")}
   if(P.start<rise-30){dl=Math.max(dl,1);why.push("Daylight: leaving "+Math.round(rise-P.start)+" min before sunrise")}
  }
  var W=mode==="live"&&P.legs.length?span(date,P.start,P.end,P.legs[0]):null,depth=num(S.trip.depth),uk=null,dp=0;
@@ -568,15 +658,15 @@ function render(){
  P.legs.forEach(function(g,i){
   var cls=g.r?CLS[g.r.lv]:"none",word=g.r?WORD[g.r.lv]:"No forecast";
   h+='<div class="leg '+cls+'"><div class="legtop"><b>'+(i+1)+". "+esc(name(g.a))+" to "+esc(name(g.b))+'</b><span class="pill '+cls+'">'+word+"</span></div>"+
-   "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+"</span>"+
-   (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+Math.round(g.c.wind)+" kn, gusts "+Math.round(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s"+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
-   (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.wind2!=null?" Second model (GFS): wind "+Math.round(g.c.wind2)+" kn"+(g.c.gust2!=null?", gusts "+Math.round(g.c.gust2):"")+".":"")+"</em>":"")+
+   "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+(g.v<num(S.boat.speed)?" at "+Math.round(g.v)+" kn":"")+"</span>"+
+   (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s"+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
+   (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.nm>1&&g.c.whi!=null?" The "+g.c.nm+" models put the wind between "+ws(g.c.wlo)+" and "+ws(g.c.whi)+".":"")+"</em>":"")+
    "<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
  });
  $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
  $("fuelBar").style.width=Math.min(100,E.fuel?E.need/E.fuel*100:100)+"%";$("fuelBar").style.background="var(--"+CLS[E.fl]+")";
  $("fuelKv").innerHTML=kv("Distance",r1(P.total)+" nm")+kv("Time under way",Math.floor(E.hours)+" h "+Math.round(E.hours%1*60)+" min")+kv("Fuel at cruise",Math.round(E.base)+" L")+
-  (E.rough?kv("With 25% rough-water allowance",Math.round(E.need)+" L"):"")+kv("Fuel aboard",Math.round(E.fuel)+" L")+kv("Left on return",Math.round(E.fuel-E.need)+" L")+
+  (E.rough&&!S.trip.slow?kv("With 25% rough-water allowance",Math.round(E.need)+" L"):"")+kv("Fuel aboard",Math.round(E.fuel)+" L")+kv("Left on return",Math.round(E.fuel-E.need)+" L")+
   kv("Sunrise / sunset",hm(E.rise)+" / "+hm(E.set))+kv("Back at the ramp",P.legs.length?hm(P.end):"–")+
   (E.W&&E.W.tideMin!=null?kv("Tide during the trip (model)",r1(E.W.tideMin+num(S.boat.datum))+" to "+r1(E.W.tideMax+num(S.boat.datum))+" m above chart datum"):"")+
   (E.uk!==null?kv("Under the hull at the shallowest point",r1(E.uk)+" m"):"")+
@@ -610,6 +700,17 @@ function render(){
  $("plan").value=P.legs.length?["TRIP PLAN, "+S.trip.date,"Boat: "+S.boat.name+", "+S.boat.len+" m","People aboard: "+S.trip.pax,"Route: "+names,"Leaving: "+hm(P.start)+" from "+name(S.route[0]),"Expected back: "+hm(P.end),"Furthest offshore: about "+r1(off)+" nm","Fuel aboard: "+Math.round(E.fuel)+" L, needs about "+Math.round(E.need)+" L","If you have not heard from me by "+hm(P.end+60)+", call me. If there is no answer, call Water Police on 9442 8600, or 000 in an emergency."].join("\n"):"";
  $("condTag").hidden=mode==="live"||S.cond.edited;
  $("manualBox").hidden=mode==="live";
+ /* ramp conditions and point of no return */
+ var rp="";pnr=null;
+ if(P.legs.length){var fin=S.trip.ret?S.route[0]:S.route[S.route.length-1],cw=function(pt,t){var c=condAt(pt.lat,pt.lon,t,S.trip.date);return c?DIRS[Math.round(c.deg/22.5)%16]+" "+ws(c.wind)+", gusts "+ws(c.gust):"No forecast"};
+  rp=kv("At the ramp, launching "+hm(P.start),cw(S.route[0],P.start))+kv((S.trip.ret?"At the ramp, retrieving ":"At the finish, ")+hm(P.end),cw(fin,P.end));
+  if(!S.trip.ret){var along=0,st=S.route[0];
+   for(var li=0;li<P.legs.length&&!pnr;li++){var g2=P.legs[li],n2=Math.max(2,Math.ceil(g2.d/0.25));
+    for(var k2=0;k2<=n2;k2++){var q2={lat:g2.a.lat+(g2.b.lat-g2.a.lat)*k2/n2,lon:g2.a.lon+(g2.b.lon-g2.a.lon)*k2/n2},al2=along+g2.d*k2/n2;
+     if(al2>0&&dist(q2,st)>=P.total-al2){pnr={lat:q2.lat,lon:q2.lon,along:al2,leg:li+1};break}}
+    along+=g2.d}
+   if(pnr)rp+=kv("Point of no return",r1(pnr.along)+" nm along, on leg "+pnr.leg+". Past it, the finish is closer than the start.")}}
+ $("ramp").innerHTML=rp;
  /* pre-launch, dates, sea breeze, mayday */
  var done=PRE.filter(function(_,i){return S.pre[i]}).length;
  $("pre").innerHTML=PRE.map(function(t,i){return '<li><label><input type="checkbox" id="pre_'+i+'" data-p="'+i+'"'+(S.pre[i]?" checked":"")+"><span>"+t+"</span></label></li>"}).join("");
@@ -638,7 +739,12 @@ function render(){
   "<h2>Required safety gear</h2><p>"+items.filter(function(it){return it[3]}).map(function(it){return esc(it[1])}).join("; ")+".</p>"+
   "<h2>If we are overdue</h2><p>Not heard from by "+hm(P.end+60)+": call the skipper, then Water Police on 9442 8600. Emergency 000. Marine distress: VHF channel 16.</p>"+
   "<p>Checked "+stamp(Date.now())+" on "+(mode==="live"?"the model forecast":"figures entered by hand")+". A planning aid, not a safety guarantee.</p>":"";
- grid();drawRoute();underway();save();
+ /* summary, confidence, fixes, timeline, week */
+ var fx=fixes(E);
+ $("vSum").textContent=summary(E,fx);$("vConf").textContent=P.legs.length?confidence(E):"";
+ $("fixes").innerHTML=fx.length?"<b>What would make this a go</b>"+fx.map(function(f){return '<button type="button" data-fix="'+esc(JSON.stringify(f.set))+'">'+esc(f.text)+"</button>"}).join(""):"";
+ charts(E);week();
+ grid();drawRoute();underway();if(GO.on)goDraw();save();
 }
 function kv(a,b){return '<div class="tile"><span>'+a+"</span><b>"+b+"</b></div>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -665,7 +771,7 @@ function grid(){
 $("grid").addEventListener("click",function(e){var b=e.target.closest(".cell");if(!b)return;S.trip.date=b.dataset.d;S.trip.time=("0"+b.dataset.h).slice(-2)+":00";refill();render()});
 
 /* map */
-var map=null,routeLayer=null,posLayer=null;
+var map=null,routeLayer=null,posLayer=null,pnr=null;
 function toast(m){$("toast").textContent=m;if(m)setTimeout(function(){if($("toast").textContent===m)$("toast").textContent=""},3500)}
 function changed(){if(mode==="live")loadLive();else render()}
 function addPt(pt){if(S.route.length>=12){toast("Twelve waypoints is the limit here.");return}pt.lat=Math.round(pt.lat*1e4)/1e4;pt.lon=Math.round(pt.lon*1e4)/1e4;S.route.push(pt);changed()}
@@ -686,6 +792,7 @@ function drawRoute(){
  if(!map)return;routeLayer.clearLayers();
  var col=getComputedStyle(document.documentElement).getPropertyValue("--route").trim()||"#b4127a";
  if(S.route.length>1)L.polyline(S.route.map(function(p){return [p.lat,p.lon]}),{color:col,weight:4,interactive:false}).addTo(routeLayer);
+ if(pnr)L.marker([pnr.lat,pnr.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:'<span class="pnr"></span>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(routeLayer);
  S.route.forEach(function(p,i){
   var m=L.marker([p.lat,p.lon],{draggable:true,keyboard:false,title:name(p),icon:L.divIcon({className:"",html:'<span class="wp">'+(i+1)+"</span>",iconSize:[28,28],iconAnchor:[14,14]})}).addTo(routeLayer);
   m.on("dragend",function(){var ll=m.getLatLng();S.route[i]={lat:Math.round(ll.lat*1e4)/1e4,lon:Math.round(ll.lng*1e4)/1e4};changed()});
@@ -724,30 +831,40 @@ function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("HTTP
 function stamp(t){var d=new Date(t+8*3600e3);return d.toISOString().slice(11,16)+" on "+dayLabel(d.toISOString().slice(0,10))}
 function loadLive(force){
  var P=plan(S.trip.date,0),keys={};P.legs.forEach(function(g){var la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;keys[liveKey(la,lo)]=[la.toFixed(1),lo.toFixed(1)]});
- var all=Object.keys(keys),todo=all.filter(function(k){return force===true||!live[k]});
+ if(S.route.length>1)[S.route[0],S.route[S.route.length-1]].forEach(function(p){keys[liveKey(p.lat,p.lon)]=[p.lat.toFixed(1),p.lon.toFixed(1)]});
+ var lite={},extra=0;store("-routes").forEach(function(r){var pts=r.route||[];for(var i=0;i<pts.length-1&&extra<12;i++){var la=(pts[i].lat+pts[i+1].lat)/2,lo=(pts[i].lon+pts[i+1].lon)/2,k=liveKey(la,lo);if(!keys[k]){keys[k]=[la.toFixed(1),lo.toFixed(1)];lite[k]=true;extra++}}});
+ var all=Object.keys(keys),need=all.filter(function(k){return !lite[k]}),todo=all.filter(function(k){return force===true||!live[k]});
  if(!all.length){mode="manual";render();return}
  if(todo.length)$("liveMsg").textContent="Loading forecast…";
- var fresh={};
- Promise.all(todo.map(function(k){var q="latitude="+keys[k][0]+"&longitude="+keys[k][1]+"&timezone=Australia%2FPerth&forecast_days=7",F="https://api.open-meteo.com/v1/forecast?"+q,M="https://marine-api.open-meteo.com/v1/marine?"+q;
+ var fresh={},MODELS=[["ecmwf_ifs025","ECMWF"],["gfs_seamless","GFS"],["icon_seamless","ICON"],["ukmo_seamless","UK Met Office"],["bom_access_global","BoM ACCESS"]];
+ Promise.all(todo.map(function(k){var q="latitude="+keys[k][0]+"&longitude="+keys[k][1]+"&timezone=Australia%2FPerth&forecast_days=7",F0="https://api.open-meteo.com/v1/forecast?"+q,F=F0+"&cell_selection=sea",M="https://marine-api.open-meteo.com/v1/marine?"+q;
   return Promise.all([
-   getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn"),
+   getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn").catch(function(){return getJ(F0+"&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn")}),
    getJ(M+"&hourly=wind_wave_height,swell_wave_height,swell_wave_period"),
-   getJ(F+"&hourly=weather_code,visibility,precipitation_probability,uv_index,temperature_2m").catch(function(){return null}),
-   getJ(M+"&hourly=sea_level_height_msl").catch(function(){return null}),
-   getJ(M+"&hourly=swell_wave_direction").catch(function(){return null}),
-   getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=kn&models=gfs_seamless").catch(function(){return null})
-  ]).then(function(a){var w=a[0].hourly,m=a[1].hourly,x=a[2]&&a[2].hourly,td=a[3]&&a[3].hourly,sd=a[4]&&a[4].hourly,g2=a[5]&&a[5].hourly;
+   lite[k]?null:getJ(F+"&hourly=weather_code,visibility,precipitation_probability,uv_index,temperature_2m").catch(function(){return null}),
+   lite[k]?null:getJ(M+"&hourly=sea_level_height_msl").catch(function(){return null}),
+   lite[k]?null:getJ(M+"&hourly=swell_wave_direction").catch(function(){return null}),
+   Promise.all(lite[k]?[]:MODELS.map(function(md){return getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=kn&models="+md[0]).then(function(r){return {n:md[1],h:r.hourly}}).catch(function(){return null})}))
+  ]).then(function(a){var w=a[0].hourly,m=a[1].hourly,x=a[2]&&a[2].hourly,td=a[3]&&a[3].hourly,sd=a[4]&&a[4].hourly;
    var al=function(src,arr){if(!src||!arr)return null;return w.time.map(function(t){var i=src.time.indexOf(t);return i<0?null:arr[i]})};
    fresh[k]={time:w.time,wind:w.wind_speed_10m,gust:w.wind_gusts_10m,dir:w.wind_direction_10m,sea:al(m,m.wind_wave_height)||[],swell:al(m,m.swell_wave_height)||[],per:al(m,m.swell_wave_period)||[],
-    code:al(x,x&&x.weather_code),vis:al(x,x&&x.visibility),pop:al(x,x&&x.precipitation_probability),uv:al(x,x&&x.uv_index),temp:al(x,x&&x.temperature_2m),tide:al(td,td&&td.sea_level_height_msl),sdir:al(sd,sd&&sd.swell_wave_direction),w2:al(g2,g2&&g2.wind_speed_10m),g2:al(g2,g2&&g2.wind_gusts_10m)}})
+    code:al(x,x&&x.weather_code),vis:al(x,x&&x.visibility),pop:al(x,x&&x.precipitation_probability),uv:al(x,x&&x.uv_index),temp:al(x,x&&x.temperature_2m),tide:al(td,td&&td.sea_level_height_msl),sdir:al(sd,sd&&sd.swell_wave_direction)};
+   /* consensus: the median across the named models that returned data for this spot */
+   var has=function(v){return v!=null},ms=(a[5]||[]).filter(function(mm){return mm&&mm.h&&mm.h.wind_speed_10m&&mm.h.wind_speed_10m.some(has)}).map(function(mm){return {n:mm.n,w:al(mm.h,mm.h.wind_speed_10m),g:al(mm.h,mm.h.wind_gusts_10m)||[]}});
+   var rec=fresh[k];rec.names=ms.map(function(mm){return mm.n});rec.nm=1;
+   if(ms.length>=2){var med=function(vs){vs=vs.slice().sort(function(p,q){return p-q});var m=vs.length>>1;return vs.length%2?vs[m]:(vs[m-1]+vs[m])/2},W=[],G=[];rec.wlo=[];rec.whi=[];rec.ghi=[];
+    w.time.forEach(function(_,i){var a1=ms.map(function(mm){return mm.w[i]}).filter(has),g1=ms.map(function(mm){return mm.g[i]}).filter(has);
+     W.push(a1.length?med(a1):rec.wind[i]);G.push(g1.length?med(g1):rec.gust[i]);rec.wlo.push(a1.length?Math.min.apply(null,a1):null);rec.whi.push(a1.length?Math.max.apply(null,a1):null);rec.ghi.push(g1.length?Math.max.apply(null,g1):null)});
+    rec.wind=W;rec.gust=G;rec.nm=ms.length}})
  })).then(function(){
   Object.keys(fresh).forEach(function(k){live[k]=fresh[k]});if(todo.length||!liveAt)liveAt=Date.now();
   try{localStorage.setItem(KEY+"-fc",JSON.stringify({t:liveAt,live:live}))}catch(e){}
   mode="live";$("manual").hidden=false;$("live").hidden=true;$("live").textContent="Load live forecast";
-  $("liveMsg").innerHTML="Live Open-Meteo model forecast, read for each leg at the hour you will be there. Loaded "+stamp(liveAt)+". Models miss local effects, so check the "+BOM+" too.";render()},
+  var nm0=Object.keys(live).map(function(k){return live[k].names||[]}).sort(function(p,q){return q.length-p.length})[0]||[];
+  $("liveMsg").innerHTML="Live forecast from Open-Meteo, read over water at each leg for the time you will be there. "+(nm0.length>1?"Wind and gusts are the median of "+nm0.length+" weather models ("+nm0.join(", ")+").":"Wind and gusts come from a single model.")+" Loaded "+stamp(liveAt)+". Models miss local effects, so check the "+BOM+" too.";render()},
  function(err){if(window.console)console.warn("live forecast failed",err);
   if(!Object.keys(live).length){try{var sv=JSON.parse(localStorage.getItem(KEY+"-fc")||"null");if(sv&&Date.now()-sv.t<48*3600e3){live=sv.live;liveAt=sv.t}}catch(e){}}
-  if(all.every(function(k){return live[k]})){mode="live";$("manual").hidden=false;$("live").hidden=false;$("live").textContent="Try the live forecast again";
+  if(need.every(function(k){return live[k]})){mode="live";$("manual").hidden=false;$("live").hidden=false;$("live").textContent="Try the live forecast again";
    $("liveMsg").innerHTML="No connection to the forecast. Using the one saved at "+stamp(liveAt)+", which may be out of date.";render();return}
   mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="The live forecast could not load, so the check uses the figures you enter here. Take them from the "+BOM+".";render()});
 }
@@ -829,7 +946,7 @@ function underway(){
  legIx=Math.max(0,Math.min(legIx,pts.length-2));$("skipBtn").hidden=legIx>=pts.length-2;
  var a=pts[legIx],b=pts[legIx+1],dn=dist(pos,b),sp=Math.max(1,num(S.boat.speed)),use=pos.sog!==null&&pos.sog>3?pos.sog:sp;
  var xt=segDist(xy(pos.lat,pos.lon),xy(a.lat,a.lon),xy(b.lat,b.lon));
- var R=runLegs(pos,pts,legIx,now,date,S.trip.ret&&legIx<turn?turn-1:-1),lv=R.lv,why=R.why.slice();
+ var multi=Math.round(num(S.trip.nights))>0&&S.trip.ret&&legIx<turn,R=runLegs(pos,multi?pts.slice(0,turn+1):pts,legIx,now,date,!multi&&S.trip.ret&&legIx<turn?turn-1:-1),lv=R.lv,why=R.why.slice();
  var p0=S.route[0],set=sun(date,p0.lat,p0.lon,false);
  if(R.end>set){lv=2;why.push("Daylight: back at "+hm(R.end)+", after sunset at "+hm(set))}
  else if(R.end>set-45){lv=Math.max(lv,1);why.push("Daylight: back only "+Math.round(set-R.end)+" min before sunset")}
@@ -838,7 +955,7 @@ function underway(){
   if(need>gauge){lv=2;why.push("Fuel: finishing the trip needs about "+Math.round(need)+" L and the gauge shows "+Math.round(gauge)+" L")}
   else if(need>gauge*2/3){lv=Math.max(lv,1);why.push("Fuel: "+Math.round(need)+" L of the "+Math.round(gauge)+" L left cuts into a one-third reserve")}}
  if(xt>0.5)why.push("You are "+r1(xt)+" nm off the planned line");
- if(S.trip.ret&&turn>0&&legIx<=turn){var dest=pts[turn],last=null,t0=Math.ceil((legIx<turn?runLegs(pos,pts.slice(0,turn+1),legIx,now,date,-1).end:now)/15)*15;
+ if(S.trip.ret&&turn>0&&legIx<=turn&&!multi){var dest=pts[turn],last=null,t0=Math.ceil((legIx<turn?runLegs(pos,pts.slice(0,turn+1),legIx,now,date,-1).end:now)/15)*15;
   for(var t=t0;t<set;t+=15){var r=runLegs(dest,pts,turn,t,date,-1);if(!r.nodata&&r.lv===0&&r.end<=set-45)last=t}
   why.push(last!==null?"The run home stays inside your limits if you leave "+name(dest)+" by "+hm(last):"The forecast shows no run home inside your limits later today")}
  $("uwHead").innerHTML="<span>Rest of the trip from here</span>"+'<span class="pill '+(R.nodata&&!lv?"none":CLS[lv])+'">'+(R.nodata&&!lv?"No forecast":WORD[lv])+"</span>";
@@ -846,7 +963,7 @@ function underway(){
  var h=kv("Next waypoint",esc(name(b)))+kv("Distance and bearing",r1(dn)+" nm on "+deg3(bearing(pos,b)))+kv("There at",hm(now+dn/use*60)+(use!==sp?" at "+Math.round(use)+" kn":" at cruise speed"));
  if(S.trip.date===date){var P=plan(date,toMin(S.trip.time)),g=P.legs[legIx];if(g){var f=Math.max(0,Math.min(1,1-dn/(g.d||1))),dlt=Math.round(now-(g.t0+f*(g.t1-g.t0)));
   h+=kv("Against your plan",Math.abs(dlt)<3?"On time":Math.abs(dlt)+" min "+(dlt>0?"behind":"ahead"))}}
- h+=kv("Back at the ramp",hm(R.end)+(S.trip.ret&&legIx<turn?" with the planned stop":" if you go now"))+fuelRow;
+ h+=kv(multi?"Arriving":"Back at the ramp",hm(R.end)+(multi?" at "+esc(name(pts[turn]))+", staying over":S.trip.ret&&legIx<turn?" with the planned stop":" if you go now"))+fuelRow;
  $("uwKv").innerHTML=h+here;$("uwMsg").textContent="Tracking. Updated "+hm(now)+". Forecast refreshes every 30 minutes.";
 }
 
@@ -863,7 +980,7 @@ function seaBreeze(date,g){
  for(var hr=8;hr<=19;hr++){var i=L.time.indexOf(date+"T"+("0"+hr).slice(-2)+":00");if(i<0||L.wind[i]==null)continue;seen=true;
   var on=L.dir[i]>=170&&L.dir[i]<=290;if(on&&L.wind[i]>lim&&start===null)start=hr;if(on&&L.wind[i]>peak){peak=L.wind[i];peakH=hr}}
  if(!seen)return null;
- return start===null?"No sea breeze above "+Math.round(lim)+" kn in the model for "+dayLabel(date)+".":"Sea breeze on "+dayLabel(date)+": goes over "+Math.round(lim)+" kn from about "+("0"+start).slice(-2)+":00, peaking near "+Math.round(peak)+" kn around "+("0"+peakH).slice(-2)+":00.";
+ return start===null?"No sea breeze above "+ws(lim)+" in the model for "+dayLabel(date)+".":"Sea breeze on "+dayLabel(date)+": goes over "+ws(lim)+" from about "+("0"+start).slice(-2)+":00, peaking near "+ws(peak)+" around "+("0"+peakH).slice(-2)+":00.";
 }
 function mayday(){
  var n=(S.boat.name||"[boat name]").toUpperCase(),where=pos&&watchId!==null?dmm(pos.lat,"N","S").replace("°"," degrees ").replace("'"," minutes ")+", "+dmm(pos.lon,"E","W").replace("°"," degrees ").replace("'"," minutes "):"[read latitude and longitude off the GPS, or start tracking on this tab]";
@@ -874,7 +991,7 @@ function store(k,v){if(v===undefined){try{return JSON.parse(localStorage.getItem
 function fillSel(id,list,first){$(id).innerHTML="<option value=''>"+first+"</option>"+list.map(function(x,i){return '<option value="'+i+'">'+esc(x.n)+"</option>"}).join("")}
 function drawSaved(){fillSel("routeSel",store("-routes"),"Saved routes");fillSel("boatSel",store("-boats"),"Saved boats")}
 function upsert(k,item){var l=store(k).filter(function(x){return x.n!==item.n});l.unshift(item);store(k,l.slice(0,30));drawSaved()}
-$("routeSave").onclick=function(){if(S.route.length<2){toast("Add at least two waypoints first.");return}upsert("-routes",{n:routeNames(),route:S.route,ret:S.trip.ret});toast("Route saved.")};
+$("routeSave").onclick=function(){if(S.route.length<2){toast("Add at least two waypoints first.");return}upsert("-routes",{n:routeNames(),route:S.route,ret:S.trip.ret});toast("Route saved.");render()};
 $("routeSel").onchange=function(){var r=store("-routes")[this.value];if(!r)return;S.route=JSON.parse(JSON.stringify(r.route));S.trip.ret=!!r.ret;$("t_ret").checked=S.trip.ret;if(map)map.fitBounds(S.route.map(function(p){return [p.lat,p.lon]}),{padding:[30,30],maxZoom:13});changed()};
 $("routeDel").onclick=function(){var i=$("routeSel").value;if(i==="")return;var l=store("-routes");l.splice(+i,1);store("-routes",l);drawSaved()};
 $("boatSave").onclick=function(){upsert("-boats",{n:S.boat.name||"Boat",boat:JSON.parse(JSON.stringify(S.boat)),lim:JSON.parse(JSON.stringify(S.lim))})};
@@ -883,6 +1000,165 @@ $("boatDel").onclick=function(){var i=$("boatSel").value;if(i==="")return;var l=
 $("pre").addEventListener("change",function(e){var i=e.target.dataset.p;if(i!==undefined){S.pre[i]=e.target.checked;render()}});
 $("preReset").onclick=function(){S.pre={};render()};
 drawSaved();
+
+/* try the trip with something changed, then put it back */
+function tryWith(o,fn){var keep={route:S.route,ret:S.trip.ret,stopH:S.trip.stopH};if(o.route){S.route=o.route;S.trip.ret=!!o.ret}if(o.stopH!=null)S.trip.stopH=o.stopH;try{return fn()}finally{S.route=keep.route;S.trip.ret=keep.ret;S.trip.stopH=keep.stopH}}
+function future(d,min){var nd=perth(0);return d>nd||(d===nd&&min>nowMin())}
+function hh(x){return ("0"+x).slice(-2)+":00"}
+/* the smallest changes that bring the trip inside your limits */
+function fixes(E){
+ var out=[],P=E.P,d=S.trip.date,t0=toMin(S.trip.time);if(!P.legs.length||E.lv===0||E.nodata)return out;
+ var ok=function(e){return !e.nodata&&e.lv===0};
+ var best=null;HOURS.forEach(function(x){if(x*60===t0||!future(d,x*60))return;if(ok(evaluate(d,x*60))&&(best===null||Math.abs(x*60-t0)<Math.abs(best*60-t0)))best=x});
+ if(best!==null)out.push({text:"Leave at "+hh(best)+" instead of "+S.trip.time,set:{time:hh(best)}});
+ if(S.trip.ret&&Math.round(num(S.trip.nights))===0){for(var s=num(S.trip.stopH)-0.5;s>=0.5;s-=0.5){if(ok(tryWith({stopH:s},function(){return evaluate(d,t0)}))){out.push({text:"Cut the stop to "+s+" hour"+(s===1?"":"s"),set:{stopH:s}});break}}}
+ if(mode==="live")for(var i=1;i<=6;i++){var d2=addDays(d,i);if(ok(evaluate(d2,t0))){out.push({text:"Go on "+dayLabel(d2)+" at the same time",set:{date:d2}});break}}
+ var rs=store("-routes"),cur=routeNames();for(var j=0;j<rs.length;j++){if(rs[j].n!==cur&&future(d,t0)&&ok(tryWith(rs[j],function(){return evaluate(d,t0)}))){out.push({text:"Switch to "+rs[j].n+", which is inside your limits at this time",set:{route:j}});break}}
+ return out.slice(0,4);
+}
+$("fixes").addEventListener("click",function(e){var b=e.target.closest("[data-fix]");if(!b)return;var f=JSON.parse(b.dataset.fix);
+ if(f.route!=null){var r=store("-routes")[f.route];if(r){S.route=JSON.parse(JSON.stringify(r.route));S.trip.ret=!!r.ret;$("t_ret").checked=S.trip.ret;if(map)map.fitBounds(S.route.map(function(p){return [p.lat,p.lon]}),{padding:[30,30],maxZoom:13})}changed();return}
+ if(f.time)S.trip.time=f.time;if(f.date)S.trip.date=f.date;if(f.stopH!=null)S.trip.stopH=f.stopH;refill();render()});
+function summary(E,fx){
+ var P=E.P;if(!P.legs.length)return "";if(E.nodata&&!E.lv)return "The forecast does not reach this trip yet, so there is nothing to check it against.";
+ var lvOf=function(a){return a.reduce(function(m,g){return Math.max(m,g.r?g.r.lv:0)},0)},out=P.legs.filter(function(g){return !g.ret}),back=P.legs.filter(function(g){return g.ret}),w=["fine","marginal","outside your limits"],lo=lvOf(out),lb=lvOf(back),s;
+ if(E.lv===0)s="Conditions are inside your limits the whole way"+(back.length?", out and back":"")+".";
+ else if(lo===0&&lb===0)s="The sea and wind are fine, but another check fails. "+E.why[0]+".";
+ else if(!back.length)s="This run is "+w[lo]+".";
+ else if(lo===0)s="The run out is fine, but the run home is "+w[lb]+".";
+ else if(lb===0)s="The run out is "+w[lo]+", and the run home is fine.";
+ else s=lo===lb?"Both the run out and the run home are "+w[lo]+".":"The run out is "+w[lo]+" and the run home is "+w[lb]+".";
+ var sb=mode==="live"&&E.lv>0?seaBreeze(S.trip.date,P.legs[0]):null,m=sb&&/from about (\d\d:\d\d)/.exec(sb);
+ if(m&&lb>0)s+=" The sea breeze builds from about "+m[1]+".";
+ if(fx.length)s+=" Easiest fix: "+fx[0].text.charAt(0).toLowerCase()+fx[0].text.slice(1)+".";
+ return s;
+}
+function confidence(E){
+ if(mode!=="live")return "Confidence: this check is only as good as the figures typed in.";
+ var lead=(Date.parse(S.trip.date+"T00:00:00Z")+(E.P.start-480)*60e3-Date.now())/3600e3,lvl=lead<=24?2:lead<=72?1:0,cs=E.P.legs.map(function(g){return g.c}).filter(Boolean);
+ var two=cs.some(function(c){return c.nm>1}),dis=cs.some(function(c){return c.nm>1&&c.whi!=null&&c.whi-c.wlo>=6});
+ if(dis)lvl=Math.max(0,lvl-1);
+ return "Confidence: "+["low","medium","high"][lvl]+". The trip is "+(lead<=0?"under way or past":lead<24?"within a day":"about "+Math.round(lead/24)+" day"+(Math.round(lead/24)===1?"":"s")+" out")+(two?dis?", and the weather models disagree on wind.":", and the weather models agree on wind.":".");
+}
+/* charts: wind and gusts, then sea and swell, for the trip day at the first leg */
+var CH={rows:[]};
+function uconv(v){return S.units==="kmh"?v*1.852:S.units==="ms"?v*0.5144:v}
+function svgChart(o){
+ var W=340,H=o.H,L=26,R=40,T=12,B=o.arrows?36:20,rows=CH.rows,x=function(m){return L+(m-240)/960*(W-L-R)},y=function(v){return T+(1-v/o.top)*(H-T-B)},f1=function(v){return v.toFixed(1)},s="",pl=function(fn){return rows.map(function(r){return f1(x(r.m))+","+f1(y(fn(r)))}).join(" ")};
+ (o.zones||[]).forEach(function(z){var y1=y(Math.min(z[1],o.top)),y0=y(z[0]);if(y0>y1)s+='<rect class="'+z[2]+'" x="'+L+'" y="'+f1(y1)+'" width="'+(W-L-R)+'" height="'+f1(y0-y1)+'"/>'});
+ CH.P.legs.forEach(function(q){var a=Math.max(240,q.t0),b=Math.min(1200,q.t1);if(b>a)s+='<rect class="band" x="'+f1(x(a))+'" y="'+T+'" width="'+f1(x(b)-x(a))+'" height="'+(H-T-B)+'"/><rect class="bar" x="'+f1(x(a))+'" y="'+(T-4)+'" width="'+f1(x(b)-x(a))+'" height="3" rx="1.5"/>'});
+ for(var v=0;v<=o.top+1e-9;v+=o.step)s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+f1(y(v))+'" y2="'+f1(y(v))+'"/><text x="'+(L-4)+'" y="'+f1(y(v)+3)+'" text-anchor="end">'+(o.step<1?v.toFixed(1):v)+"</text>";
+ [6,9,12,15,18].forEach(function(t){s+='<text x="'+f1(x(t*60))+'" y="'+(H-5)+'" text-anchor="middle">'+("0"+t).slice(-2)+":00</text>"});
+ (o.lines||[]).forEach(function(l){if(l[0]<=o.top)s+='<line class="'+l[1]+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+f1(y(l[0]))+'" y2="'+f1(y(l[0]))+'"/>'});
+ if(o.lo)s+='<polygon class="sp" points="'+pl(o.hi)+" "+rows.slice().reverse().map(function(r){return f1(x(r.m))+","+f1(y(o.lo(r)))}).join(" ")+'"/>';
+ s+='<polyline class="b" points="'+pl(o.b)+'"/><polyline class="a" points="'+pl(o.a)+'"/>';
+ if(o.arrows)rows.forEach(function(r){if(r.m%120===0)s+='<path class="arw" d="M0,-6L3.6,4L0,1.8L-3.6,4Z" transform="translate('+f1(x(r.m))+","+(H-24)+") rotate("+Math.round((r.c.deg+180)%360)+')"/>'});
+ var last=rows[rows.length-1],ya=y(o.a(last)),yb=y(o.b(last));if(Math.abs(ya-yb)<10){var mid=(ya+yb)/2,up=yb<=ya;yb=mid+(up?-5:5);ya=mid+(up?5:-5)}
+ s+='<text class="nm" x="'+f1(x(last.m)+5)+'" y="'+f1(ya+3)+'">'+o.an+'</text><text class="nm" x="'+f1(x(last.m)+5)+'" y="'+f1(yb+3)+'">'+o.bn+"</text>";
+ s+='<g class="scrub" visibility="hidden"><line class="cur" y1="'+T+'" y2="'+(H-B)+'"/><circle class="db" r="4"/><circle class="da" r="4"/></g>';
+ return '<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+o.label+'" tabindex="0">'+s+"</svg>";
+}
+function charts(E){
+ var P=E.P,tb=$("tline"),sb=$("sline");CH.P=P;CH.rows=[];
+ if(!P.legs.length){tb.innerHTML=sb.innerHTML="";$("tread").textContent=$("sread").textContent=$("tnote").textContent="";return}
+ var g=P.legs[0],la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;
+ for(var m=240;m<=1200;m+=30){var c=condAt(la,lo,m,S.trip.date);if(c)CH.rows.push({m:m,c:c})}
+ if(CH.rows.length<2){tb.innerHTML='<p class="note">No forecast for this day yet.</p>';sb.innerHTML="";$("tread").textContent=$("sread").textContent="";return}
+ var f=S.trip.crew?0.8:1,w1=uconv(num(S.lim.w1)*f),w2=uconv(num(S.lim.w2)*f),mx=0,spread=CH.rows.some(function(r){return r.c.nm>1&&r.c.whi!=null});
+ CH.rows.forEach(function(r){mx=Math.max(mx,uconv(r.c.gust),uconv(r.c.wind),spread&&r.c.whi!=null?uconv(r.c.whi):0)});
+ var top=Math.max(mx,w2)*1.12,step=top<=14?2:top<=32?5:top<=64?10:20;top=Math.ceil(top/step)*step;CH.wy={top:top};
+ tb.innerHTML=svgChart({H:210,top:top,step:step,arrows:true,label:"Wind and gusts through the day against your limits",an:"wind",bn:"gusts",
+  a:function(r){return uconv(r.c.wind)},b:function(r){return uconv(r.c.gust)},lo:spread?function(r){return uconv(r.c.wlo!=null?r.c.wlo:r.c.wind)}:null,hi:function(r){return uconv(r.c.whi!=null?r.c.whi:r.c.wind)},
+  zones:[[0,w1,"zg"],[w1,w2,"zw"],[w2,top,"zs"]]});
+ var st=0;CH.rows.forEach(function(r){st=Math.max(st,r.c.sea,r.c.swell)});st=Math.max(st,num(S.lim.z1)*f,num(S.lim.s1)*f)*1.15;var sstep=st<=1.2?0.2:st<=3?0.5:1;st=Math.ceil(st/sstep)*sstep;CH.sy={top:st};
+ sb.innerHTML=svgChart({H:160,top:st,step:sstep,label:"Sea and swell height through the day",an:"sea",bn:"swell",a:function(r){return r.c.sea},b:function(r){return r.c.swell},lines:[[num(S.lim.s1)*f,"la"],[num(S.lim.z1)*f,"lb"]]});
+ var u=S.units==="kmh"?"km/h":S.units==="ms"?"m/s":"knots";
+ $("tnote").textContent="In "+u+". Solid line is wind, dashed is gusts"+(spread?", and the shaded ribbon is the range across the weather models":"")+". Green, amber and red show your limits. Dark bars along the top are when you are under way, and arrows show where the wind is blowing to.";
+ scrub(Math.max(240,Math.min(1200,P.start)));
+}
+function scrub(min){
+ var rows=CH.rows;if(rows.length<2)return;var r=rows.reduce(function(b,q){return Math.abs(q.m-min)<Math.abs(b.m-min)?q:b},rows[0]),c=r.c,W=340,L=26,R=40,xx=L+(r.m-240)/960*(W-L-R);
+ var put=function(box,top,H,B,va,vb){var g=box.querySelector(".scrub");if(!g)return;var yy=function(v){return 12+(1-v/top)*(H-12-B)};g.setAttribute("visibility","visible");
+  var ln=g.querySelector(".cur");ln.setAttribute("x1",xx);ln.setAttribute("x2",xx);var da=g.querySelector(".da"),db=g.querySelector(".db");da.setAttribute("cx",xx);da.setAttribute("cy",yy(va));db.setAttribute("cx",xx);db.setAttribute("cy",yy(vb))};
+ put($("tline"),CH.wy.top,210,36,uconv(c.wind),uconv(c.gust));put($("sline"),CH.sy.top,160,20,c.sea,c.swell);
+ var tr=$("tread"),sr=$("sread"),mk=function(el,parts){el.textContent="";parts.forEach(function(p){if(p.k){var i=document.createElement("i");if(p.k===2)i.className="k2";el.appendChild(i)}var n=document.createElement(p.b?"b":"span");n.textContent=p.t;el.appendChild(n)})};
+ mk(tr,[{t:hm(r.m)+"  "},{k:1,b:1,t:ws(c.wind)},{t:" "+DIRS[Math.round(c.deg/22.5)%16]+" wind"+(c.nm>1&&c.whi!=null?" ("+c.nm+" models, "+ws(c.wlo)+" to "+ws(c.whi)+")":"")+"   "},{k:2,b:1,t:ws(c.gust)},{t:" gusts"}]);
+ mk(sr,[{t:hm(r.m)+"  "},{k:1,b:1,t:r1(c.sea)+" m"},{t:" sea   "},{k:2,b:1,t:r1(c.swell)+" m"},{t:" swell"+(c.per?" at "+Math.round(c.per)+" s":"")}]);
+}
+["tline","sline"].forEach(function(id){var box=$(id),mv=function(e){var sv=box.querySelector("svg");if(!sv)return;var b=sv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*340;scrub(240+(px-26)/(340-26-40)*960)};
+ box.addEventListener("pointermove",mv);box.addEventListener("pointerdown",mv);
+ box.addEventListener("keydown",function(e){if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();CH.at=Math.max(240,Math.min(1200,(CH.at||720)+(e.key==="ArrowLeft"?-30:30)));scrub(CH.at)})});
+/* every saved route against the next seven days: each square is the best departure hour that day */
+function week(){
+ var rs=store("-routes"),box=$("week"),msg=$("weekMsg");
+ if(!rs.length){box.innerHTML="";msg.textContent="Save a route on the map and it appears here, checked against each of the next seven days.";return}
+ if(mode!=="live"){box.innerHTML="";msg.textContent="Load the live forecast to compare your "+rs.length+" saved route"+(rs.length>1?"s":"")+" across the week.";return}
+ var days=[];for(var i=0;i<7;i++)days.push(addDays(perth(0),i));
+ var h='<div class="wrow">'+days.map(function(d){return "<span>"+dayLabel(d)+"</span>"}).join("")+"</div>";
+ rs.forEach(function(r,ri){h+='<div class="wname">'+esc(r.n)+'</div><div class="wrow">';
+  days.forEach(function(d){var bl=null,bh=null;HOURS.forEach(function(x){if(!future(d,x*60))return;var e=tryWith(r,function(){return evaluate(d,x*60)});if(e.nodata)return;if(bl===null||e.lv<bl){bl=e.lv;bh=x}});
+   h+='<button type="button" class="cell '+(bl===null?"none":CLS[bl])+'" data-wr="'+ri+'" data-wd="'+d+'" data-wh="'+(bh===null?"":bh)+'" aria-label="'+esc(r.n)+", "+dayLabel(d)+": "+(bl===null?"no forecast":WORD[bl]+", best leaving "+hh(bh))+'">'+(bl===null?"–":hh(bh).slice(0,2))+"</button>"});
+  h+="</div>"});
+ box.innerHTML=h;msg.textContent="Each square is that route on that day at its best departure hour, shown in the square. Tap one to load it.";
+}
+$("week").addEventListener("click",function(e){var b=e.target.closest("[data-wr]");if(!b||b.dataset.wh==="")return;var r=store("-routes")[+b.dataset.wr];if(!r)return;
+ S.route=JSON.parse(JSON.stringify(r.route));S.trip.ret=!!r.ret;$("t_ret").checked=S.trip.ret;S.trip.date=b.dataset.wd;S.trip.time=hh(+b.dataset.wh);refill();if(map)map.fitBounds(S.route.map(function(p){return [p.lat,p.lon]}),{padding:[30,30],maxZoom:13});window.scrollTo(0,0);changed()});
+/* trip link: the whole plan packed into the address */
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function dec(s){return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))))}
+$("link").onclick=function(){
+ if(S.route.length<2){$("copyMsg").textContent="Add a route first.";return}
+ var t=S.trip,u=location.origin+location.pathname+"#t="+enc({r:S.route,t:{date:t.date,time:t.time,stopH:t.stopH,ret:t.ret,pax:t.pax,nights:t.nights,retTime:t.retTime},b:S.boat,l:S.lim});
+ var done=function(ok){$("copyMsg").textContent=ok?"Link copied. Whoever opens it sees this route, times and check.":"Copy did not work here."};
+ try{navigator.clipboard.writeText(u).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}
+};
+function openShared(){
+ var m=/^#t=(.+)$/.exec(location.hash||"");if(!m)return;
+ try{var o=dec(m[1]),r=(o.r||[]).slice(0,12).map(function(p){var q={lat:+p.lat,lon:+p.lon};if(p.n)q.n=String(p.n).slice(0,40);return q}).filter(function(p){return isFinite(p.lat)&&isFinite(p.lon)});
+  if(r.length<2)throw new Error("short");S.route=r;
+  ["date","time","retTime"].forEach(function(k){if(o.t&&typeof o.t[k]==="string")S.trip[k]=o.t[k].slice(0,10)});["stopH","pax","nights"].forEach(function(k){if(o.t&&isFinite(+o.t[k]))S.trip[k]=+o.t[k]});if(o.t)S.trip.ret=!!o.t.ret;
+  if(o.b){if(o.b.name)S.boat.name=String(o.b.name).slice(0,60);["len","speed","burn","fuel","draft","maxPax"].forEach(function(k){if(isFinite(+o.b[k]))S.boat[k]=+o.b[k]})}
+  if(o.l)Object.keys(S.lim).forEach(function(k){if(isFinite(+o.l[k]))S.lim[k]=+o.l[k]});
+  refill();$("t_ret").checked=S.trip.ret;toast("Opened a shared trip plan for "+S.boat.name+".");
+ }catch(e){toast("That trip link could not be read.")}
+ try{history.replaceState(null,"","#plan")}catch(e){location.hash="plan"}
+}
+
+/* Go map: every square of water rated for this boat at one moment, no route needed */
+var GO={on:false,cells:[],data:null,layer:null,timer:null,loading:false};
+(function(){for(var la=-31.45;la>-32.6;la-=0.1)for(var lo=115.25;lo<115.8;lo+=0.1){var cl=coastLon(la);if(cl!==null&&lo>cl-0.02)continue;GO.cells.push({lat:Math.round(la*100)/100,lon:Math.round(lo*100)/100})}})();
+function goStart(){return S.route[0]||{lat:-31.823,lon:115.733,n:"Hillarys"}}
+function goLoad(){
+ if(GO.data||GO.loading)return Promise.resolve();GO.loading=true;
+ var q="latitude="+GO.cells.map(function(c){return c.lat}).join(",")+"&longitude="+GO.cells.map(function(c){return c.lon}).join(",")+"&timezone=Australia%2FPerth&forecast_days=7";
+ var wq="&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn",F="https://api.open-meteo.com/v1/forecast?"+q;
+ return Promise.all([getJ(F+"&cell_selection=sea"+wq).catch(function(){return getJ(F+wq)}),getJ("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wind_wave_height,swell_wave_height,swell_wave_period").catch(function(){return null})])
+  .then(function(a){var A=[].concat(a[0]),B=a[1]?[].concat(a[1]):[];if(A.length!==GO.cells.length)throw new Error("grid size");GO.data=GO.cells.map(function(_,i){return {w:A[i].hourly,m:B[i]?B[i].hourly:null}});GO.loading=false},function(e){GO.loading=false;throw e});
+}
+function goDraw(){
+ if(!map||!GO.on)return;if(!GO.layer)GO.layer=L.layerGroup().addTo(map);GO.layer.clearLayers();
+ var d=$("goDay").value,hr=+$("goHour").value,key=d+"T"+hh(hr);$("goT").textContent=hh(hr);
+ if(!GO.data){$("goMsg").textContent=GO.loading?"Loading the forecast for every square…":"";return}
+ var st=goStart(),sp=Math.max(1,num(S.boat.speed)),range=num(S.boat.fuel)*2/3/Math.max(1,num(S.boat.burn))*sp/2,set=sun(d,st.lat,st.lon,false),n=[0,0,0],reach=0,seen=0,col=["#157a4c","#e39a1c","#bd2a21"];
+ GO.cells.forEach(function(c,i){var D=GO.data[i],ix=D.w.time.indexOf(key);if(ix<0||D.w.wind_speed_10m[ix]==null)return;var mi=D.m?D.m.time.indexOf(key):-1,v=function(arr){return mi<0||!arr||arr[mi]==null?0:arr[mi]};
+  var cd={wind:D.w.wind_speed_10m[ix],gust:D.w.wind_gusts_10m[ix]||D.w.wind_speed_10m[ix],deg:D.w.wind_direction_10m[ix]||0,sea:v(D.m&&D.m.wind_wave_height),swell:v(D.m&&D.m.swell_wave_height),per:v(D.m&&D.m.swell_wave_period),nm:1},lv=rate(cd).lv,dd=dist(st,c),ok=dd<=range&&hr*60+2*dd/sp*60<=set-45;
+  seen++;if(ok){reach++;n[lv]++}
+  L.rectangle([[c.lat-0.05,c.lon-0.05],[c.lat+0.05,c.lon+0.05]],{stroke:true,color:"#ffffff",weight:0.6,opacity:0.5,fillColor:col[lv],fillOpacity:ok?0.42:0.12,bubblingMouseEvents:false}).addTo(GO.layer).on("click",function(){goPick(c,d,hr)});
+  L.marker([c.lat,c.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[26,26],iconAnchor:[13,13],html:'<span class="gw" style="opacity:'+(ok?1:0.45)+'"><svg viewBox="-7 -7 14 14"><path d="M0,-6L3.6,4L0,1.8L-3.6,4Z" fill="#0e2233" transform="rotate('+Math.round((cd.deg+180)%360)+')"/></svg>'+Math.round(uconv(cd.wind))+"</span>"})}).addTo(GO.layer)});
+ if(!seen){$("goMsg").textContent="The forecast does not cover "+dayLabel(d)+" at "+hh(hr)+".";return}
+ $("goMsg").textContent=dayLabel(d)+" at "+hh(hr)+", from "+name(st)+": "+n[0]+" of the "+reach+" squares you can reach and be back from before dark are inside your limits"+(n[1]?", "+n[1]+" are marginal":"")+(n[2]?", "+n[2]+" are outside":"")+". Faded squares are beyond your fuel range or daylight. Numbers are wind in "+(S.units==="kmh"?"km/h":S.units==="ms"?"m/s":"knots")+". Tap a square to plan a trip there.";
+}
+function goPick(c,d,hr){var st=goStart();S.route=[{lat:st.lat,lon:st.lon,n:st.n},{lat:c.lat,lon:c.lon}];if(!st.n)delete S.route[0].n;S.trip.ret=true;$("t_ret").checked=true;S.trip.date=d;S.trip.time=hh(hr);refill();toast("Planned a return trip to the square you tapped, leaving "+hh(hr)+".");changed()}
+function goStop(){clearInterval(GO.timer);GO.timer=null;$("goPlay").textContent="Play the day"}
+$("goBtn").onclick=function(){
+ GO.on=!GO.on;this.setAttribute("aria-pressed",GO.on?"true":"false");this.textContent=GO.on?"Hide the Go map":"Show the Go map";$("goBox").hidden=!GO.on;
+ if(!GO.on){goStop();if(GO.layer)GO.layer.clearLayers();return}
+ if(!$("goDay").options.length){var o="";for(var i=0;i<7;i++){var dd=addDays(perth(0),i);o+='<option value="'+dd+'">'+dayLabel(dd)+"</option>"}$("goDay").innerHTML=o;$("goDay").value=S.trip.date>=perth(0)&&S.trip.date<=addDays(perth(0),6)?S.trip.date:perth(0);$("goHour").value=Math.max(5,Math.min(19,Math.round(toMin(S.trip.time)/60)))}
+ if(map)map.fitBounds(VIEWS.all);goDraw();
+ goLoad().then(goDraw,function(){$("goMsg").textContent="The Go map could not load its forecast. Check your connection and try again."});
+};
+$("goDay").onchange=goDraw;$("goHour").oninput=function(){goStop();goDraw()};
+$("goPlay").onclick=function(){if(GO.timer){goStop();return}this.textContent="Stop";var el=$("goHour");if(+el.value>=19)el.value=5;GO.timer=setInterval(function(){if(+el.value>=19){goStop();return}el.value=+el.value+1;goDraw()},800)};
 
 /* night mode */
 function setNight(v){if(v)document.documentElement.setAttribute("data-night","");else document.documentElement.removeAttribute("data-night");$("night").setAttribute("aria-pressed",v?"true":"false");try{localStorage.setItem(KEY+"-night",v?"1":"0")}catch(e){}drawRoute()}
@@ -914,16 +1190,47 @@ $("gpxFile").onchange=function(){
  }catch(e){toast("That file has no route, track or waypoints this can read.")}inp.value=""};
  rd.readAsText(f);
 };
+function icsT(min){return new Date(Date.parse(S.trip.date+"T00:00:00Z")+(min-480)*60e3).toISOString().replace(/[-:]/g,"").slice(0,15)+"Z"}
+$("ics").onclick=function(){
+ var P=evaluate(S.trip.date,toMin(S.trip.time)).P;if(!P.legs.length){$("copyMsg").textContent="Add a route first.";return}
+ var tx=function(s){return String(s).replace(/\\/g,"\\\\").replace(/([,;])/g,"\\$1").replace(/\r?\n/g,"\\n")},id=Date.now()+"@passage-planner",now=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ download("passage-trip.ics",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Passage planner//EN","CALSCALE:GREGORIAN",
+  "BEGIN:VEVENT","UID:trip-"+id,"DTSTAMP:"+now,"DTSTART:"+icsT(P.start),"DTEND:"+icsT(P.end),"SUMMARY:"+tx("Boat trip: "+routeNames()),"DESCRIPTION:"+tx($("plan").value),"END:VEVENT",
+  "BEGIN:VEVENT","UID:overdue-"+id,"DTSTAMP:"+now,"DTSTART:"+icsT(P.end+60),"DTEND:"+icsT(P.end+75),"SUMMARY:"+tx("Overdue check: "+S.boat.name+" due back at "+hm(P.end)),"DESCRIPTION:"+tx("If you have not heard from the boat, call the skipper, then Water Police on 9442 8600. Emergency 000."),
+  "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Boat trip overdue check","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")+"\r\n","text/calendar");
+};
 $("print").onclick=function(){try{window.print()}catch(e){}};
 
 /* trip log */
 var tlog=[];try{tlog=JSON.parse(localStorage.getItem(KEY+"-log")||"[]")||[]}catch(e){tlog=[]}
-function drawLog(){$("log").innerHTML=tlog.map(function(e){var ci=WORD.indexOf(e.verdict);
- return '<div class="entry"><b>'+dayLabel(e.date)+", "+esc(e.time)+" · "+esc(e.route)+'</b><span><span class="pill '+(ci<0?"none":CLS[ci])+'">'+esc(e.verdict)+"</span> Decision: "+esc(e.dec)+"</span>"+(e.why?"<span>"+esc(e.why)+"</span>":"")+"<small>"+esc(e.src)+", logged "+stamp(e.t)+"</small></div>"}).join("")}
+function saveLog(){try{localStorage.setItem(KEY+"-log",JSON.stringify(tlog))}catch(e){}}
+function drawLog(){$("log").innerHTML=tlog.map(function(e,i){var ci=WORD.indexOf(e.verdict),went=e.dec==="Going";
+ return '<div class="entry"><b>'+dayLabel(e.date)+", "+esc(e.time)+" · "+esc(e.route)+'</b><span><span class="pill '+(ci<0?"none":CLS[ci])+'">'+esc(e.verdict)+"</span> Decision: "+esc(e.dec)+"</span>"+(e.why?"<span>"+esc(e.why)+"</span>":"")+
+  (went?'<div class="grid"><label>How was it?<select id="lr_'+i+'" data-rate="'+i+'">'+["","Smooth","Bumpy","Too much"].map(function(o){return "<option"+(o===(e.rate||"")?" selected":"")+">"+o+"</option>"}).join("")+'</select></label><label>Fuel used L<input type="number" id="lf_'+i+'" data-fuel="'+i+'" min="0" inputmode="decimal" value="'+(e.fuelUsed||"")+'" placeholder="optional"></label></div>':"")+
+  "<small>"+esc(e.src)+", logged "+stamp(e.t)+(e.maxWind!=null?". Forecast peak: wind "+Math.round(e.maxWind)+" kn, sea "+r1(e.maxSea)+" m":"")+"</small></div>"}).join("");learn()}
+/* suggestions from rated trips: tightening applies after one trip, loosening needs three smooth ones */
+function learn(){
+ var out=[],rated=tlog.filter(function(e){return e.rate&&e.maxWind!=null}),smooth=rated.filter(function(e){return e.rate==="Smooth"}),hard=rated.filter(function(e){return e.rate==="Too much"});
+ var add=function(text,k,v){out.push("<div><span>"+text+'</span><button type="button" data-apply="'+k+"="+v+'">Apply</button></div>')};
+ if(hard.length){var hw=Math.floor(Math.min.apply(null,hard.map(function(e){return e.maxWind}))),hs=r1(Math.min.apply(null,hard.map(function(e){return e.maxSea})));
+  if(hw<num(S.lim.w2)&&hw>num(S.lim.w1))add("You rated a trip with "+hw+" kn of wind as too much. Lower your no-go wind limit from "+S.lim.w2+" to "+hw+" kn?","lim.w2",hw);
+  if(hs<num(S.lim.s2)&&hs>num(S.lim.s1))add("You rated a trip with a "+hs+" m sea as too much. Lower your no-go sea limit from "+S.lim.s2+" to "+hs+" m?","lim.s2",hs)}
+ if(smooth.length>=3){var sw=Math.floor(Math.max.apply(null,smooth.map(function(e){return e.maxWind}))),ss=r1(Math.max.apply(null,smooth.map(function(e){return e.maxSea})));
+  if(sw>num(S.lim.w1)&&sw<num(S.lim.w2))add("You have rated "+smooth.length+" trips as smooth, one with "+sw+" kn of wind. Raise your marginal wind limit from "+S.lim.w1+" to "+sw+" kn?","lim.w1",sw);
+  if(ss>num(S.lim.s1)&&ss<num(S.lim.s2))add("You have rated "+smooth.length+" trips as smooth, one with a "+ss+" m sea. Raise your marginal sea limit from "+S.lim.s1+" to "+ss+" m?","lim.s1",ss)}
+ var fu=tlog.filter(function(e){return num(e.fuelUsed)>0&&num(e.hours)>0});
+ if(fu.length){var burn=Math.round(fu.reduce(function(s,e){return s+num(e.fuelUsed)},0)/fu.reduce(function(s,e){return s+num(e.hours)},0));
+  if(Math.abs(burn-num(S.boat.burn))>=1)add("Across "+fu.length+" logged trip"+(fu.length>1?"s":"")+" you burned about "+burn+" L an hour, against the "+S.boat.burn+" L set for the boat. Update it?","boat.burn",burn)}
+ $("learn").innerHTML=out.join("");
+}
+$("log").addEventListener("change",function(e){var d=e.target.dataset;if(d.rate!==undefined){tlog[+d.rate].rate=e.target.value;saveLog();learn()}else if(d.fuel!==undefined){tlog[+d.fuel].fuelUsed=num(e.target.value);saveLog();learn()}});
+$("learn").addEventListener("click",function(e){var a=e.target.dataset.apply;if(!a)return;var kvp=a.split("="),pk=path(kvp[0]);pk[0][pk[1]]=parseFloat(kvp[1]);refill();render();learn()});
 function addLog(dec){
  var E=evaluate(S.trip.date,toMin(S.trip.time));if(!E.P.legs.length){$("logMsg").textContent="Add a route first.";return}
- tlog.unshift({t:Date.now(),date:S.trip.date,time:S.trip.time,route:routeNames(),verdict:E.nodata&&!E.lv?"No forecast":WORD[E.lv],why:E.why.join("; "),src:mode==="live"?"Live forecast":"Own figures",dec:dec});
- if(tlog.length>100)tlog.pop();try{localStorage.setItem(KEY+"-log",JSON.stringify(tlog))}catch(e){}drawLog();$("logMsg").textContent="Logged as "+dec.toLowerCase()+". See the Checks tab.";
+ var cs=E.P.legs.map(function(g){return g.c}).filter(Boolean);
+ tlog.unshift({t:Date.now(),date:S.trip.date,time:S.trip.time,route:routeNames(),verdict:E.nodata&&!E.lv?"No forecast":WORD[E.lv],why:E.why.join("; "),src:mode==="live"?"Live forecast":"Own figures",dec:dec,hours:r1(E.hours),
+  maxWind:cs.length?Math.max.apply(null,cs.map(function(c){return c.wind})):null,maxSea:cs.length?Math.max.apply(null,cs.map(function(c){return c.sea})):null});
+ if(tlog.length>100)tlog.pop();saveLog();drawLog();$("logMsg").textContent="Logged as "+dec.toLowerCase()+". See the Checks tab.";
 }
 $("logGo").onclick=function(){addLog("Going")};$("logNo").onclick=function(){addLog("Not going")};
 $("logClear").onclick=function(){tlog=[];try{localStorage.removeItem(KEY+"-log")}catch(e){}drawLog()};
@@ -940,7 +1247,7 @@ function showTab(){
  document.body.dataset.tab=t;if(map)map.invalidateSize();window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",showTab);
-initMap();showTab();drawTrail();render();
+openShared();initMap();showTab();drawTrail();render();
 try{if(localStorage.getItem(KEY+"-night")==="1")setNight(true)}catch(e){}
 if(!/claude/i.test(location.hostname))loadLive();
 })();
