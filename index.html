@@ -41,7 +41,7 @@ header.bar{position:sticky;top:0;z-index:10;background:var(--navy);color:var(--o
 header.bar>div{max-width:600px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand svg{flex:none;color:#f062b8}
-.brand h1{margin:0;font:600 1.05rem/1.15 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.brand h1{margin:0;font:600 .98rem/1.15 var(--display);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .brand span{display:block;font-size:.78rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lamp{flex:none;font:600 .8rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px 7px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:var(--on-navy);display:inline-flex;align-items:center;gap:7px}
 .lamp::before{content:"";width:9px;height:9px;border-radius:50%;background:#8fa2b3}
@@ -144,17 +144,53 @@ textarea{width:100%;font:400 .82rem/1.5 var(--mono);background:var(--paper);colo
 #anchorMsg{margin:0;padding:10px 12px;border-radius:10px;font-weight:600}
 #anchorMsg.stop{background:var(--stop-s);color:#fff}
 footer{font-size:.8rem;color:var(--ink2);padding:0 4px}
+.right{display:flex;align-items:center;gap:8px;flex:none}
+#night{min-height:0;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);border:0;color:var(--on-navy);display:flex;align-items:center;justify-content:center;box-shadow:none}
+#night[aria-pressed="true"]{background:var(--on-navy);color:var(--navy)}
+#logRow{padding:0 16px 16px}
+#brief{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+#log{display:flex;flex-direction:column}
+#log:empty::before{content:"Nothing logged yet.";color:var(--ink2);font-size:.9rem}
+.entry{padding:11px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.entry:first-child{border-top:0;padding-top:0}
+.entry b{font:600 1rem var(--display)}
+.entry small{color:var(--ink2)}
+.leg em{font-style:normal;color:var(--ink2);font-size:.86rem}
+#card{display:none}
+@media print{
+  header.bar,main,nav.tabs{display:none!important}
+  body{background:#fff;color:#000;padding:0;font:11pt/1.4 Arial,sans-serif}
+  #card{display:block;padding:0 4mm}
+  #card h1{font:700 18pt Arial,sans-serif;margin:0 0 2mm}
+  #card h2{font:700 11pt Arial,sans-serif;letter-spacing:0;text-transform:none;color:#000;margin:5mm 0 1.5mm;display:block}
+  #card h2::after{display:none}
+  #card table{border-collapse:collapse;width:100%}
+  #card td,#card th{border:1px solid #999;padding:1.5mm 2mm;text-align:left;font-size:10pt}
+  #card p{margin:1mm 0}
+}
 /* tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs>div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;text-decoration:none;color:var(--ink2);font:600 .68rem var(--display);letter-spacing:.09em;text-transform:uppercase;border-top:3px solid transparent;margin-top:-1px}
 nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
+/* night: red on black to protect night vision; status is carried by the words */
+:root[data-night]{color-scheme:dark;--paper:#000;--panel:#0b0101;--ink:#ff5546;--ink2:#b83a2e;--line:#3d0f0a;--navy:#000;--on-navy:#ff5546;--route:#ff5546;--water:#000;
+  --go:#ff7466;--go-bg:#260806;--go-s:#3d0f0a;--warn:#ff7466;--warn-bg:#3d0f0a;--warn-s:#6b1810;--stop:#ffb0a8;--stop-bg:#7a1a12;--stop-s:#a8231b}
+:root[data-night] .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(.55) sepia(1) saturate(6) hue-rotate(-35deg)}
+:root[data-night] .leaflet-control,:root[data-night] .leaflet-control a{background:#0b0101!important;color:#ff5546!important;border-color:#3d0f0a!important}
+:root[data-night] .vband{color:var(--ink);border-bottom:1px solid var(--line)}
+:root[data-night] .cell.go{background:#1a0503;box-shadow:inset 0 0 0 1px #5a140e}:root[data-night] .cell.warn{background:#6b1810}:root[data-night] .cell.stop{background:#c22b1f}:root[data-night] .cell.none{background:#000;box-shadow:inset 0 0 0 1px #260806}
+:root[data-night] .lamp::before{background:#ff5546!important;box-shadow:none!important}
+:root[data-night] #trackBtn,:root[data-night] #live,:root[data-night] #copy{background:#ff5546;color:#000;border-color:#ff5546}
+:root[data-night] .brand svg{color:#ff5546}
+:root[data-night] .wp{border-color:#000;color:#000}
+:root[data-night] #anchorMsg.stop{background:#ff5546;color:#000}
 </style>
 </head>
 <body>
 <header class="bar"><div>
   <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg><div><h1>Passage planner</h1><span id="boatChip">Quintrex Ocean Spirit 520</span></div></div>
-  <span id="status" class="lamp none">–</span>
+  <div class="right"><button id="night" type="button" aria-pressed="false" aria-label="Night mode" title="Night mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button><span id="status" class="lamp none">–</span></div>
 </div></header>
 <main>
 <div data-panel="plan">
@@ -162,6 +198,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <div class="vband"><small>Trip check</small><div id="vHead"></div></div>
   <div id="vStats" class="kv three"></div>
   <ul id="vWhy"></ul>
+  <div class="row" id="logRow"><button id="logGo" type="button">Log it: going</button><button id="logNo" type="button">Log it: not going</button><span class="note" id="logMsg"></span></div>
 </section>
 </div>
 <div data-panel="plan underway">
@@ -177,6 +214,9 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     </select>
     <button id="undo" type="button">Undo</button>
     <button id="clear" type="button">Clear</button>
+    <button id="gpxIn" type="button">Import GPX</button>
+    <button id="gpxOut" type="button">Export GPX</button>
+    <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml,application/xml" hidden>
   </div>
   <div id="map"></div>
   <p id="toast" role="status"></p>
@@ -280,7 +320,22 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <h2>Shore contact</h2>
   <p class="note">Send this to whoever is waiting at home before you leave.</p>
   <textarea id="plan" readonly rows="9"></textarea>
-  <div class="row"><button id="copy" type="button">Copy trip plan</button><span class="note" id="copyMsg"></span></div>
+  <div class="row"><button id="copy" type="button">Copy trip plan</button><button id="print" type="button">Print trip card</button><span class="note" id="copyMsg"></span></div>
+</section>
+<section>
+  <h2>Passenger briefing</h2>
+  <p class="note">Read this out before you leave the ramp.</p>
+  <div class="grid">
+    <label>Lifejackets are stowed<input type="text" id="br_lj" data-k="brief.lj" placeholder="e.g. under the front seats"></label>
+    <label>EPIRB and flares are<input type="text" id="br_ep" data-k="brief.epirb" placeholder="e.g. in the grab bag by the helm"></label>
+  </div>
+  <ol id="brief"></ol>
+</section>
+<section>
+  <h2>Trip log</h2>
+  <p class="note">Each check you log from the Plan tab is kept here with the forecast verdict and your decision.</p>
+  <div id="log"></div>
+  <div class="row"><button id="logCsv" type="button">Export log</button><button id="logClear" type="button">Clear log</button></div>
 </section>
 </div>
 <div data-panel="setup" class="off">
@@ -321,6 +376,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <footer>A planning aid, not a safety guarantee. Forecast models miss local effects and the map shows no depths. The skipper decides.</footer>
 </div>
 </main>
+<div id="card"></div>
 <nav class="tabs" aria-label="Sections"><div><a href="#plan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg>Plan</a><a href="#underway"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>Under way</a><a href="#checks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Checks</a><a href="#setup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18l-2.2 3.5H5.2zM12 3v11M12 4.5l6 8.5h-6M12 7l-4.5 6H12"/></svg>Boat</a></div></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -347,9 +403,9 @@ var S={
  trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
  route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
- gear:{},view:"metro"
+ gear:{},brief:{lj:"",epirb:""},view:"metro"
 };
-try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var mode="manual",live={},liveAt=0;
 
@@ -388,7 +444,7 @@ function condAt(lat,lon,min,date){
   var d=new Date(Date.parse(date+"T00:00:00Z")+Math.round(min/60)*3600e3),k=d.toISOString().slice(0,13)+":00",i=L.time.indexOf(k);
   if(i<0||L.wind[i]==null)return null;
   var x=function(a){return a&&a[i]!=null?a[i]:null};
-  return {wind:L.wind[i],gust:L.gust[i],deg:L.dir[i],sea:L.sea[i]||0,swell:L.swell[i]||0,per:L.per[i]||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),src:"Model for "+k.slice(11)};
+  return {wind:L.wind[i],gust:L.gust[i],deg:L.dir[i],sea:L.sea[i]||0,swell:L.swell[i]||0,per:L.per[i]||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),wind2:x(L.w2),gust2:x(L.g2),sdir:x(L.sdir),src:"Model for "+k.slice(11)};
  }
  var after=(min%1440)>=toMin(S.cond.change),c=after?S.cond.pm:S.cond.am;
  return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
@@ -401,12 +457,22 @@ function rate(c){
  if(c.swell>1&&c.per>0&&c.per<num(l.p)){z=Math.min(2,z+1);why.push("swell "+r1(c.swell)+" m at a short "+r1(c.per)+" s")}
  else if(z)why.push("swell "+r1(c.swell)+" m is over "+(z===2?l.z2:l.z1)+" m");
  lv=Math.max(lv,z);
+ if(c.wind2!=null&&Math.abs(c.wind2-c.wind)>=5){lv=Math.max(lv,1);why.push("the two weather models disagree on wind, "+Math.round(c.wind)+" kn against "+Math.round(c.wind2)+" kn")}
  if(c.code!=null&&c.code>=95){lv=2;why.push("thunderstorms forecast")}
  else if(c.code===45||c.code===48){lv=Math.max(lv,1);why.push("fog forecast")}
  if(c.vis!=null){if(c.vis<1852){lv=2;why.push("visibility under 1 nm")}else if(c.vis<3704){lv=Math.max(lv,1);why.push("visibility under 2 nm")}}
  return {lv:lv,why:why};
 }
 function rel(windDeg,brg){var a=Math.abs(((windDeg-brg+540)%360)-180);return a<45?"on the nose":a<135?"on the beam":"from behind"}
+/* passenger comfort on a leg: a guide only, it does not change the verdict */
+function ride(c,brg){
+ var s=0,why=[],wa=Math.abs(((c.deg-brg+540)%360)-180);
+ if(wa<45&&c.wind>10){s++;why.push("punching into the wind")}
+ if(c.sea>0.5){s++;why.push("choppy sea")}
+ if(c.sdir!=null&&c.swell>=1&&c.per>0&&c.per<10){var sa=Math.abs(((c.sdir-brg+540)%360)-180);if(sa>=60&&sa<=120){s++;why.push("short swell on the beam")}}
+ if(c.swell>=2){s++;why.push("big swell")}
+ return (s===0?"Easy ride":s===1?"Some motion":"Rough ride for passengers")+(why.length?" ("+why.join(", ")+")":"");
+}
 var CLS=["go","warn","stop"],WORD=["Within limits","Marginal","Outside limits"];
 
 function plan(date,start){
@@ -464,6 +530,7 @@ function render(){
   h+='<div class="leg '+cls+'"><div class="legtop"><b>'+(i+1)+". "+esc(name(g.a))+" to "+esc(name(g.b))+'</b><span class="pill '+cls+'">'+word+"</span></div>"+
    "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+"</span>"+
    (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+Math.round(g.c.wind)+" kn, gusts "+Math.round(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s"+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
+   (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.wind2!=null?" Second model (GFS): wind "+Math.round(g.c.wind2)+" kn"+(g.c.gust2!=null?", gusts "+Math.round(g.c.gust2):"")+".":"")+"</em>":"")+
    "<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
  });
  $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
@@ -503,6 +570,22 @@ function render(){
  $("plan").value=P.legs.length?["TRIP PLAN, "+S.trip.date,"Boat: "+S.boat.name+", "+S.boat.len+" m","People aboard: "+S.trip.pax,"Route: "+names,"Leaving: "+hm(P.start)+" from "+name(S.route[0]),"Expected back: "+hm(P.end),"Furthest offshore: about "+r1(off)+" nm","Fuel aboard: "+Math.round(E.fuel)+" L, needs about "+Math.round(E.need)+" L","If you have not heard from me by "+hm(P.end+60)+", call me. If there is no answer, call Water Police on 9442 8600, or 000 in an emergency."].join("\n"):"";
  $("condTag").hidden=mode==="live"||S.cond.edited;
  $("manualBox").hidden=mode==="live";
+ /* briefing */
+ var bl=S.brief.lj||"[say where]",be=S.brief.epirb||"[say where]";
+ $("brief").innerHTML=(P.legs.length?["We are going "+esc(names)+", leaving at "+hm(P.start)+" and due back about "+hm(P.end)+".",
+  "Lifejackets are "+esc(bl)+"."+(off>0.216?" Children aged 1 to 12 wear theirs the whole time.":""),
+  "The EPIRB and flares are "+esc(be)+".",
+  "If I can't drive the boat, put the throttle in neutral or pull the kill cord. Then call on VHF channel 16, say Mayday three times and the boat name, and read our position off the Under way tab.",
+  "If someone falls in, shout, point at them and keep pointing while I turn back.",
+  "Stay seated and hold on while we're moving. Tell me early if you feel sick."]:["Add a route to build the briefing."]).map(function(t){return "<li>"+t+"</li>"}).join("");
+ /* printable card */
+ $("card").innerHTML=P.legs.length?"<h1>Trip plan, "+dayLabel(S.trip.date)+" "+S.trip.date+"</h1><p>"+esc(S.boat.name)+", "+S.boat.len+" m · "+S.trip.pax+" aboard · leaving "+hm(P.start)+", back about "+hm(P.end)+" · "+r1(P.total)+" nm · up to "+r1(off)+" nm offshore</p>"+
+  "<h2>Waypoints</h2><table><tr><th>#</th><th>Name</th><th>Latitude</th><th>Longitude</th></tr>"+S.route.map(function(p,i){return "<tr><td>"+(i+1)+"</td><td>"+esc(name(p))+"</td><td>"+dmm(p.lat,"N","S")+"</td><td>"+dmm(p.lon,"E","W")+"</td></tr>"}).join("")+"</table>"+
+  "<h2>Legs</h2><table><tr><th>Leg</th><th>Distance</th><th>Bearing</th><th>Time</th><th>Forecast check</th></tr>"+P.legs.map(function(g,i){return "<tr><td>"+(i+1)+". "+esc(name(g.a))+" to "+esc(name(g.b))+"</td><td>"+r1(g.d)+" nm</td><td>"+deg3(g.brg)+"</td><td>"+hm(g.t0)+" to "+hm(g.t1)+"</td><td>"+(g.r?WORD[g.r.lv]:"No forecast")+"</td></tr>"}).join("")+"</table>"+
+  "<h2>Fuel and light</h2><p>Needs about "+Math.round(E.need)+" L of "+Math.round(E.fuel)+" L aboard. Sunrise "+hm(E.rise)+", sunset "+hm(E.set)+".</p>"+
+  "<h2>Required safety gear</h2><p>"+items.filter(function(it){return it[3]}).map(function(it){return esc(it[1])}).join("; ")+".</p>"+
+  "<h2>If we are overdue</h2><p>Not heard from by "+hm(P.end+60)+": call the skipper, then Water Police on 9442 8600. Emergency 000. Marine distress: VHF channel 16.</p>"+
+  "<p>Checked "+stamp(Date.now())+" on "+(mode==="live"?"the model forecast":"figures entered by hand")+". A planning aid, not a safety guarantee.</p>":"";
  grid();drawRoute();underway();save();
 }
 function kv(a,b){return '<div class="tile"><span>'+a+"</span><b>"+b+"</b></div>"}
@@ -594,11 +677,13 @@ function loadLive(force){
    getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn"),
    getJ(M+"&hourly=wind_wave_height,swell_wave_height,swell_wave_period"),
    getJ(F+"&hourly=weather_code,visibility,precipitation_probability,uv_index,temperature_2m").catch(function(){return null}),
-   getJ(M+"&hourly=sea_level_height_msl").catch(function(){return null})
-  ]).then(function(a){var w=a[0].hourly,m=a[1].hourly,x=a[2]&&a[2].hourly,td=a[3]&&a[3].hourly;
+   getJ(M+"&hourly=sea_level_height_msl").catch(function(){return null}),
+   getJ(M+"&hourly=swell_wave_direction").catch(function(){return null}),
+   getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=kn&models=gfs_seamless").catch(function(){return null})
+  ]).then(function(a){var w=a[0].hourly,m=a[1].hourly,x=a[2]&&a[2].hourly,td=a[3]&&a[3].hourly,sd=a[4]&&a[4].hourly,g2=a[5]&&a[5].hourly;
    var al=function(src,arr){if(!src||!arr)return null;return w.time.map(function(t){var i=src.time.indexOf(t);return i<0?null:arr[i]})};
    fresh[k]={time:w.time,wind:w.wind_speed_10m,gust:w.wind_gusts_10m,dir:w.wind_direction_10m,sea:al(m,m.wind_wave_height)||[],swell:al(m,m.swell_wave_height)||[],per:al(m,m.swell_wave_period)||[],
-    code:al(x,x&&x.weather_code),vis:al(x,x&&x.visibility),pop:al(x,x&&x.precipitation_probability),uv:al(x,x&&x.uv_index),temp:al(x,x&&x.temperature_2m),tide:al(td,td&&td.sea_level_height_msl)}})
+    code:al(x,x&&x.weather_code),vis:al(x,x&&x.visibility),pop:al(x,x&&x.precipitation_probability),uv:al(x,x&&x.uv_index),temp:al(x,x&&x.temperature_2m),tide:al(td,td&&td.sea_level_height_msl),sdir:al(sd,sd&&sd.swell_wave_direction),w2:al(g2,g2&&g2.wind_speed_10m),g2:al(g2,g2&&g2.wind_gusts_10m)}})
  })).then(function(){
   Object.keys(fresh).forEach(function(k){live[k]=fresh[k]});if(todo.length||!liveAt)liveAt=Date.now();
   try{localStorage.setItem(KEY+"-fc",JSON.stringify({t:liveAt,live:live}))}catch(e){}
@@ -715,6 +800,53 @@ if("serviceWorker" in navigator&&location.hostname&&!/claude/i.test(location.hos
 }
 window.addEventListener("online",function(){if(mode==="live"||!S.cond.edited)loadLive(true)});
 
+/* night mode */
+function setNight(v){if(v)document.documentElement.setAttribute("data-night","");else document.documentElement.removeAttribute("data-night");$("night").setAttribute("aria-pressed",v?"true":"false");try{localStorage.setItem(KEY+"-night",v?"1":"0")}catch(e){}drawRoute()}
+$("night").onclick=function(){setNight(!document.documentElement.hasAttribute("data-night"))};
+
+/* files */
+function download(fname,text,type){var a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:type}));a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000)}
+function routeNames(){return S.route.map(name).join(" > ")+(S.trip.ret&&S.route.length>1?" > "+name(S.route[0]):"")}
+$("gpxOut").onclick=function(){
+ if(!S.route.length){toast("Add a route first.");return}
+ var pt=function(tag,p,i,pad){return pad+"<"+tag+' lat="'+p.lat+'" lon="'+p.lon+'"><name>'+esc(p.n||"WP"+(i+1))+"</name></"+tag+">\n"};
+ var x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Passage planner" xmlns="http://www.topografix.com/GPX/1/1">\n';
+ S.route.forEach(function(p,i){x+=pt("wpt",p,i,"  ")});
+ x+="  <rte>\n    <name>"+esc(S.route.map(name).join(" to "))+"</name>\n";S.route.forEach(function(p,i){x+=pt("rtept",p,i,"    ")});
+ download("passage-route.gpx",x+"  </rte>\n</gpx>\n","application/gpx+xml");
+};
+$("gpxIn").onclick=function(){$("gpxFile").click()};
+$("gpxFile").onchange=function(){
+ var f=this.files&&this.files[0],inp=this;if(!f)return;var rd=new FileReader();
+ rd.onload=function(){try{
+  var d=new DOMParser().parseFromString(String(rd.result),"application/xml"),get=function(t){return Array.prototype.slice.call(d.getElementsByTagName(t))};
+  var els=get("rtept");if(!els.length)els=get("trkpt");if(!els.length)els=get("wpt");
+  var pts=els.map(function(e){var nm=e.getElementsByTagName("name")[0],p={lat:Math.round(parseFloat(e.getAttribute("lat"))*1e5)/1e5,lon:Math.round(parseFloat(e.getAttribute("lon"))*1e5)/1e5};if(nm&&nm.textContent)p.n=nm.textContent.slice(0,40);return p})
+   .filter(function(p){return isFinite(p.lat)&&isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180});
+  if(!pts.length)throw new Error("empty");
+  var total=pts.length;if(total>12){var keep=[];for(var i=0;i<12;i++)keep.push(pts[Math.round(i*(total-1)/11)]);pts=keep}
+  S.route=pts;if(map)map.fitBounds(pts.map(function(p){return [p.lat,p.lon]}),{padding:[30,30],maxZoom:13});
+  toast(total>12?"Loaded the file and thinned "+total+" points down to 12 waypoints.":"Loaded "+total+" waypoint"+(total>1?"s":"")+" from the file.");changed();
+ }catch(e){toast("That file has no route, track or waypoints this can read.")}inp.value=""};
+ rd.readAsText(f);
+};
+$("print").onclick=function(){try{window.print()}catch(e){}};
+
+/* trip log */
+var tlog=[];try{tlog=JSON.parse(localStorage.getItem(KEY+"-log")||"[]")||[]}catch(e){tlog=[]}
+function drawLog(){$("log").innerHTML=tlog.map(function(e){var ci=WORD.indexOf(e.verdict);
+ return '<div class="entry"><b>'+dayLabel(e.date)+", "+esc(e.time)+" · "+esc(e.route)+'</b><span><span class="pill '+(ci<0?"none":CLS[ci])+'">'+esc(e.verdict)+"</span> Decision: "+esc(e.dec)+"</span>"+(e.why?"<span>"+esc(e.why)+"</span>":"")+"<small>"+esc(e.src)+", logged "+stamp(e.t)+"</small></div>"}).join("")}
+function addLog(dec){
+ var E=evaluate(S.trip.date,toMin(S.trip.time));if(!E.P.legs.length){$("logMsg").textContent="Add a route first.";return}
+ tlog.unshift({t:Date.now(),date:S.trip.date,time:S.trip.time,route:routeNames(),verdict:E.nodata&&!E.lv?"No forecast":WORD[E.lv],why:E.why.join("; "),src:mode==="live"?"Live forecast":"Own figures",dec:dec});
+ if(tlog.length>100)tlog.pop();try{localStorage.setItem(KEY+"-log",JSON.stringify(tlog))}catch(e){}drawLog();$("logMsg").textContent="Logged as "+dec.toLowerCase()+". See the Checks tab.";
+}
+$("logGo").onclick=function(){addLog("Going")};$("logNo").onclick=function(){addLog("Not going")};
+$("logClear").onclick=function(){tlog=[];try{localStorage.removeItem(KEY+"-log")}catch(e){}drawLog()};
+$("logCsv").onclick=function(){var q=function(s){return '"'+String(s==null?"":s).replace(/"/g,'""')+'"'};
+ download("passage-trip-log.csv",["Logged,Trip date,Depart,Route,Verdict,Decision,Forecast source,Reasons"].concat(tlog.map(function(e){return [stamp(e.t),e.date,e.time,e.route,e.verdict,e.dec,e.src,e.why].map(q).join(",")})).join("\n"),"text/csv")};
+drawLog();
+
 /* tabs */
 var TABS=["plan","underway","checks","setup"];
 function showTab(){
@@ -725,6 +857,7 @@ function showTab(){
 }
 window.addEventListener("hashchange",showTab);
 initMap();showTab();drawTrail();render();
+try{if(localStorage.getItem(KEY+"-night")==="1")setNight(true)}catch(e){}
 if(!/claude/i.test(location.hostname))loadLive();
 })();
 </script>
