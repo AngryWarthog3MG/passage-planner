@@ -2,84 +2,169 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Passage planner</title>
 <meta name="claude:search" content="A boating passage planner for Perth waters. Tap a route onto a map with sea marks, set the boat and trip details, track your position under way with an anchor alarm and trail, use it offline, and get a leg-by-leg go, marginal or no-go check from the live marine forecast, with a grid of the best departure times, fuel, daylight, required safety gear and a trip plan to send to a shore contact. Also called a float plan or trip planner.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14283a">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Passage">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one phone-width column, verdict first, chart second, working detail below. Chart conventions: buff land, blue water, magenta route. */
+/* Layout idea: a bridge instrument. Navy app bar with a signal lamp, a coloured verdict band, readouts as instrument tiles, four tabs along the bottom. Chart magenta marks the route and the active tab. */
 :root{
-  --water:#e3eef3; --land:#efe2b4; --coast:#8a7a45; --paper:#f6f8f9; --panel:#ffffff;
-  --ink:#14283a; --ink2:#51657a; --line:#cfd9e0; --route:#b4127a;
-  --go:#1c7c54; --go-bg:#dcf1e6; --warn:#9a6200; --warn-bg:#fbeccb; --stop:#b3261e; --stop-bg:#f9dedb;
-  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --paper:#edf1f4; --panel:#ffffff; --ink:#0e2233; --ink2:#586a7a; --line:#d7dfe6; --navy:#0e2233; --on-navy:#e8eff5;
+  --route:#b4127a; --water:#dfeaf0;
+  --go:#14663f; --go-bg:#dbf0e4; --go-s:#157a4c; --warn:#8a5200; --warn-bg:#fbeacb; --warn-s:#b06a00; --stop:#a8231b; --stop-bg:#f8dcd9; --stop-s:#bd2a21;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
-  --water:#10263a; --land:#3a3520; --coast:#a59660; --paper:#0b1722; --panel:#12212f;
-  --ink:#e6eef4; --ink2:#9db0c0; --line:#263a4b; --route:#f062b8;
-  --go:#5fd3a0; --go-bg:#113626; --warn:#f0bb55; --warn-bg:#3d2e0c; --stop:#ff8a80; --stop-bg:#451815;}}
+  --paper:#07121c; --panel:#0f1e2c; --ink:#e4edf4; --ink2:#93a7b8; --line:#22364a; --navy:#0a1825; --on-navy:#e4edf4;
+  --route:#f062b8; --water:#10263a;
+  --go:#6fdcaa; --go-bg:#0f3324; --go-s:#157a4c; --warn:#f3be5c; --warn-bg:#3b2c0a; --warn-s:#a86500; --stop:#ff9289; --stop-bg:#431714; --stop-s:#b3261e;}}
 :root[data-theme="dark"]{color-scheme:dark;
-  --water:#10263a; --land:#3a3520; --coast:#a59660; --paper:#0b1722; --panel:#12212f;
-  --ink:#e6eef4; --ink2:#9db0c0; --line:#263a4b; --route:#f062b8;
-  --go:#5fd3a0; --go-bg:#113626; --warn:#f0bb55; --warn-bg:#3d2e0c; --stop:#ff8a80; --stop-bg:#451815;}
+  --paper:#07121c; --panel:#0f1e2c; --ink:#e4edf4; --ink2:#93a7b8; --line:#22364a; --navy:#0a1825; --on-navy:#e4edf4;
+  --route:#f062b8; --water:#10263a;
+  --go:#6fdcaa; --go-bg:#0f3324; --go-s:#157a4c; --warn:#f3be5c; --warn-bg:#3b2c0a; --warn-s:#a86500; --stop:#ff9289; --stop-bg:#431714; --stop-s:#b3261e;}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--body);font-variant-numeric:tabular-nums}
-main{max-width:600px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
-h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
-h2{font-size:1.15rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
-button,select,input{font:inherit;color:inherit}
-button{background:var(--panel);border:1px solid var(--ink2);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:500}
-button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--route);outline-offset:2px}
-input,select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%;min-width:0}
-label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--ink2);min-width:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.note{font-size:.85rem;color:var(--ink2);margin:0}
-.pill{display:inline-block;font-family:var(--display);font-weight:700;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap}
-.go{color:var(--go);background:var(--go-bg)} .warn{color:var(--warn);background:var(--warn-bg)} .stop{color:var(--stop);background:var(--stop-bg)} .none{color:var(--ink2);background:var(--line)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--body);font-variant-numeric:tabular-nums;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:inherit}
+/* app bar */
+header.bar{position:sticky;top:0;z-index:10;background:var(--navy);color:var(--on-navy);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header.bar>div{max-width:600px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{flex:none;color:#f062b8}
+.brand h1{margin:0;font:600 1.05rem/1.15 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.brand span{display:block;font-size:.78rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lamp{flex:none;font:600 .8rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px 7px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:var(--on-navy);display:inline-flex;align-items:center;gap:7px}
+.lamp::before{content:"";width:9px;height:9px;border-radius:50%;background:#8fa2b3}
+.lamp.go::before{background:#3ddc97;box-shadow:0 0 0 3px rgba(61,220,151,.25)}.lamp.warn::before{background:#ffb83d;box-shadow:0 0 0 3px rgba(255,184,61,.25)}.lamp.stop::before{background:#ff5d52;box-shadow:0 0 0 3px rgba(255,93,82,.25)}
+/* page */
+main{max-width:600px;margin:0 auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:14px}
+[data-panel]{display:flex;flex-direction:column;gap:14px}
+[data-panel].off{display:none}
+body[data-tab="underway"] [data-panel="plan underway"]{order:2}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(14,34,51,.04)}
+h2{margin:0;font:600 .82rem/1.2 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);display:flex;align-items:center;gap:10px;text-wrap:balance}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.note{font-size:.84rem;line-height:1.4;color:var(--ink2);margin:0}
+.note a{color:var(--ink);text-underline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row select{width:auto;flex:1 1 130px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px 10px;align-items:end}
+/* controls */
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font:500 .95rem var(--body);box-shadow:0 1px 0 rgba(14,34,51,.05)}
+button:active{transform:translateY(1px)}
+#trackBtn,#live,#copy{background:var(--navy);color:var(--on-navy);border-color:var(--navy);font-weight:600}
+:root[data-theme="dark"] #trackBtn,:root[data-theme="dark"] #live,:root[data-theme="dark"] #copy{background:#e4edf4;color:#0a1825;border-color:#e4edf4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #trackBtn,:root:not([data-theme="light"]) #live,:root:not([data-theme="light"]) #copy{background:#e4edf4;color:#0a1825;border-color:#e4edf4}}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--route);outline-offset:2px}
+input,select{min-height:44px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-width:0;font-family:var(--mono);font-size:.95rem}
+input[type=text],select{font-family:var(--body)}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--route);flex:none}
+label{display:flex;flex-direction:column;gap:5px;font:500 .72rem/1.25 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);min-width:0}
+label.check{flex-direction:row;align-items:center;gap:10px;font:400 1rem var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{font:600 .8rem var(--display);letter-spacing:.08em;text-transform:uppercase;padding:0 6px;color:var(--ink2)}
+textarea{width:100%;font:400 .82rem/1.5 var(--mono);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+/* status colours */
+.pill{display:inline-block;font:600 .72rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:99px;white-space:nowrap}
+.go{color:var(--go);background:var(--go-bg)}.warn{color:var(--warn);background:var(--warn-bg)}.stop{color:var(--stop);background:var(--stop-bg)}.none{color:var(--ink2);background:var(--line)}
+/* verdict */
+#verdict{padding:0;overflow:hidden;gap:0;background:var(--panel);color:var(--ink)}
+.vband{background:var(--navy);color:#fff;padding:18px 16px 16px}
+#verdict.go .vband{background:var(--go-s)}#verdict.warn .vband{background:var(--warn-s)}#verdict.stop .vband{background:var(--stop-s)}
+.vband small{display:block;font:500 .72rem var(--display);letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:4px}
+#vHead{font:600 1.75rem/1.1 var(--display);letter-spacing:.01em;text-wrap:balance}
+#vStats{border-radius:0;border-width:0 0 1px}
+#vWhy{margin:0;padding:14px 16px 16px 34px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+#vWhy:empty{display:none}
+/* instrument tiles */
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kv:empty{display:none}
+.kv.three{grid-template-columns:repeat(3,1fr)}
+.tile{background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kv:not(.three) .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile span{font:500 .68rem/1.2 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
+.tile b{font:500 .98rem/1.3 var(--mono);letter-spacing:-.01em;overflow-wrap:anywhere}
+/* map */
+#map{width:100%;height:min(56vh,440px);min-height:300px;border:1px solid var(--line);border-radius:12px;background:var(--water);font-family:var(--body);z-index:0}
+.wp{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;font:600 13px var(--mono);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#toast{font-size:.85rem;color:var(--stop);margin:0}
+#toast:empty{display:none}
+/* conditions */
+#condTag{font-size:.85rem;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:8px 10px;border-radius:8px;margin:0}
+#manualBox{display:flex;flex-direction:column;gap:12px}
+#manualBox[hidden]{display:none!important}
+/* departure grid */
+#grid{display:flex;flex-direction:column;gap:4px}
+.grow{display:grid;grid-template-columns:54px repeat(11,1fr);gap:3px;align-items:center;font:500 .74rem var(--mono);color:var(--ink2)}
+.ghead span{text-align:center}
+.grow>span:first-child{font:500 .74rem var(--display);letter-spacing:.05em;text-transform:uppercase}
+.cell{padding:0;min-height:0;height:32px;border-radius:6px;border:0;min-width:0;box-shadow:none}
+.cell.go{background:var(--go-s)}.cell.warn{background:#e39a1c}.cell.stop{background:var(--stop-s)}.cell.none{background:var(--line)}
+.cell.on{outline:3px solid var(--ink);outline-offset:1px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--ink2)}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* legs */
+#legs{display:flex;flex-direction:column;gap:10px}
+.leg{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;background:var(--panel);color:var(--ink);font-size:.93rem}
+.leg.go{border-left-color:var(--go-s)}.leg.warn{border-left-color:#e39a1c}.leg.stop{border-left-color:var(--stop-s)}
+.leg b{font:600 1.05rem/1.25 var(--display);letter-spacing:.01em}
+.legtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.leg>span:nth-of-type(1){font-family:var(--mono);font-size:.86rem}
+.leg small{color:var(--ink2);font-size:.82rem}
+/* fuel bar */
+.bar2{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.bar2 i{position:absolute;left:0;top:0;bottom:0;background:var(--go-s)}
+.bar2 u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:66.67%}
+/* gear */
+#gear{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+#gear li{padding:11px 0;border-top:1px solid var(--line)}
+#gear li:first-child{border-top:0;padding-top:0}
+#gear label{flex-direction:row;gap:12px;align-items:flex-start;font:400 .98rem/1.35 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+#gear input{margin-top:2px}
+#gear small{display:block;color:var(--ink2);font-size:.82rem;margin-top:2px}
+#gear .rec{opacity:.9}
+#gear .pill{font-size:.62rem;padding:3px 7px;vertical-align:2px;margin-left:4px;color:var(--stop);background:var(--stop-bg)}
+/* under way */
+#uw:not([hidden]){display:flex;flex-direction:column;gap:12px}
+#uwTools:not([hidden]){display:flex;flex-direction:column;gap:10px}
+#uwHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font:600 1.1rem var(--display)}
+#uwWhy{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:.95rem}
+#uwWhy:empty{display:none}
+#anchorMsg{margin:0;padding:10px 12px;border-radius:10px;font-weight:600}
+#anchorMsg.stop{background:var(--stop-s);color:#fff}
+footer{font-size:.8rem;color:var(--ink2);padding:0 4px}
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs>div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;text-decoration:none;color:var(--ink2);font:600 .68rem var(--display);letter-spacing:.09em;text-transform:uppercase;border-top:3px solid transparent;margin-top:-1px}
+nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 </style>
 </head>
 <body>
+<header class="bar"><div>
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg><div><h1>Passage planner</h1><span id="boatChip">Quintrex Ocean Spirit 520</span></div></div>
+  <span id="status" class="lamp none">–</span>
+</div></header>
 <main>
-
-<style>
-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-header h1{font-size:1.7rem;font-weight:700}
-header span{font-family:var(--display);font-weight:600;color:var(--ink2)}
-</style>
-<header>
-  <h1>Passage planner</h1>
-  <span id="boatChip">Quintrex Ocean Spirit 520</span>
-</header>
-
-<style>
-#verdict{border-left-width:8px;gap:8px}
-#verdict.go{border-left-color:var(--go);background:var(--panel);color:var(--ink)}
-#verdict.warn{border-left-color:var(--warn);background:var(--panel);color:var(--ink)}
-#verdict.stop{border-left-color:var(--stop);background:var(--panel);color:var(--ink)}
-#vHead{font-family:var(--display);font-size:1.6rem;font-weight:700;line-height:1.1}
-#vStats{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:var(--display);font-weight:600;color:var(--ink2)}
-#vWhy{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
-</style>
+<div data-panel="plan">
 <section id="verdict" aria-live="polite">
-  <div id="vHead"></div>
-  <div id="vStats"></div>
+  <div class="vband"><small>Trip check</small><div id="vHead"></div></div>
+  <div id="vStats" class="kv three"></div>
   <ul id="vWhy"></ul>
 </section>
-
-<style>
-#map{width:100%;height:min(62vh,460px);min-height:320px;border:1px solid var(--line);border-radius:6px;background:var(--water);font-family:var(--body);z-index:0}
-.wp{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;font:700 13px var(--body);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row select{width:auto;flex:1 1 130px}
-#toast{font-size:.85rem;color:var(--stop);min-height:1.2em;margin:0}
-</style>
+</div>
+<div data-panel="plan underway">
 <section>
   <h2>Route</h2>
   <p class="note">Tap the map to add waypoints. Drag a numbered point to move it. White dots are harbours and marks you can tap.</p>
@@ -97,15 +182,8 @@ header span{font-family:var(--display);font-weight:600;color:var(--ink2)}
   <p id="toast" role="status"></p>
   <p class="note">The dashed line is roughly 4 nm from the mainland. Sea marks come from OpenSeaMap and are incomplete, and the map shows no depths. Check the route against a proper chart.</p>
 </section>
-
-<style>
-#uw:not([hidden]){display:flex;flex-direction:column;gap:10px}
-#uwHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--display);font-size:1.15rem;font-weight:600}
-#uwWhy{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
-#uwWhy:empty{display:none}
-#uwTools:not([hidden]){display:flex;flex-direction:column;gap:10px}
-#anchorMsg{margin:0;padding:8px 10px;border-radius:6px;font-weight:600}
-</style>
+</div>
+<div data-panel="underway" class="off">
 <section>
   <h2>Under way</h2>
   <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button></div>
@@ -125,7 +203,8 @@ header span{font-family:var(--display);font-weight:600;color:var(--ink2)}
     <div class="kv" id="uwKv"></div>
   </div>
 </section>
-
+</div>
+<div data-panel="plan">
 <section>
   <h2>Trip</h2>
   <div class="grid">
@@ -136,18 +215,12 @@ header span{font-family:var(--display);font-weight:600;color:var(--ink2)}
     <label>Shallowest charted depth on the route m<input type="number" id="t_depth" data-k="trip.depth" data-blank="1" min="0" step="0.1" inputmode="decimal" placeholder="optional"></label>
   </div>
   <p class="note">Read the shallowest depth off a proper chart. The check adds the forecast tide and takes off your draft.</p>
-  <label style="flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--ink)"><input type="checkbox" id="t_ret" data-k="trip.ret" style="width:auto"> Return the same way</label>
+  <label class="check"><input type="checkbox" id="t_ret" data-k="trip.ret"> Return the same way</label>
 </section>
-
-<style>
-#condTag{font-size:.85rem;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:6px 10px;border-radius:6px;margin:0}
-fieldset{border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
-legend{font-family:var(--display);font-weight:600;padding:0 6px}
-</style>
 <section>
   <h2>Conditions</h2>
   <p class="note" id="liveMsg">Check the <a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a> before you leave.</p>
-  <div id="manualBox" style="display:flex;flex-direction:column;gap:12px">
+  <div id="manualBox">
   <p id="condTag">Example conditions. Replace with the forecast for your day.</p>
   <fieldset>
     <legend>Before the change</legend>
@@ -178,18 +251,6 @@ legend{font-family:var(--display);font-weight:600;padding:0 6px}
     <button id="manual" type="button" hidden>Use my own figures instead</button>
   </div>
 </section>
-
-<style>
-#manualBox[hidden]{display:none!important}
-#grid{display:flex;flex-direction:column;gap:4px}
-.grow{display:grid;grid-template-columns:52px repeat(11,1fr);gap:3px;align-items:center;font-size:.8rem;color:var(--ink2)}
-.ghead span{text-align:center;font-family:var(--display);font-weight:600}
-.cell{padding:0;height:30px;border-radius:5px;border:1px solid transparent;min-width:0}
-.cell.go{background:var(--go)}.cell.warn{background:var(--warn)}.cell.stop{background:var(--stop)}.cell.none{background:var(--line)}
-.cell.on{outline:3px solid var(--ink);outline-offset:1px}
-.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--ink2)}
-.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-</style>
 <section>
   <h2>Best time to leave</h2>
   <p class="note" id="gridMsg"></p>
@@ -197,64 +258,34 @@ legend{font-family:var(--display);font-weight:600;padding:0 6px}
   <div class="key"><span><i style="background:var(--go)"></i>Within limits</span><span><i style="background:var(--warn)"></i>Marginal</span><span><i style="background:var(--stop)"></i>Outside limits</span><span><i style="background:var(--line)"></i>Past or no forecast</span></div>
   <p class="note">Each square runs the whole trip, both ways, leaving on that hour.</p>
 </section>
-
-<style>
-#legs{display:flex;flex-direction:column;gap:10px}
-.leg{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px}
-.leg.go{border-left-color:var(--go);background:none;color:inherit}.leg.warn{border-left-color:var(--warn);background:none;color:inherit}.leg.stop{border-left-color:var(--stop);background:none;color:inherit}
-.leg b{font-family:var(--display);font-size:1.05rem;font-weight:600}
-.legtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.leg small{color:var(--ink2);font-size:.85rem}
-</style>
 <section>
   <h2>Leg by leg</h2>
   <div id="legs"></div>
 </section>
-
-<style>
-.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px}
-.kv span:nth-child(odd){color:var(--ink2)}
-.kv span:nth-child(even){font-weight:600;text-align:right}
-.bar{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
-.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--go)}
-.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:66.67%}
-</style>
+</div>
+<div data-panel="checks" class="off">
 <section>
   <h2>Fuel and daylight</h2>
-  <div class="bar" role="img" aria-label="Fuel needed against fuel aboard"><i id="fuelBar"></i><u title="Two thirds of fuel aboard"></u></div>
+  <div class="bar2" role="img" aria-label="Fuel needed against fuel aboard"><i id="fuelBar"></i><u title="Two thirds of fuel aboard"></u></div>
   <p class="note">Bar shows fuel needed against fuel aboard. The line marks two thirds, which keeps a third in reserve.</p>
   <div class="kv" id="fuelKv"></div>
 </section>
-
-<style>
-#gear{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-#gear label{flex-direction:row;gap:10px;align-items:flex-start;font-size:1rem;color:var(--ink)}
-#gear input{width:auto;margin-top:4px;flex:none}
-#gear small{display:block;color:var(--ink2);font-size:.85rem}
-#gear .rec{opacity:.85}
-</style>
 <section>
   <h2>Safety gear</h2>
   <p class="note" id="gearLead"></p>
   <ul id="gear"></ul>
   <p class="note">From the WA Department of Transport rules for registrable vessels 4.8 m and longer. Distances here are measured from the mainland on a schematic coastline, so treat them as approximate. <a href="https://www.transport.wa.gov.au/safetyequipment">Check the current rules</a>.</p>
 </section>
-
 <section>
   <h2>Shore contact</h2>
   <p class="note">Send this to whoever is waiting at home before you leave.</p>
-  <textarea id="plan" readonly rows="9" style="width:100%;font:inherit;font-size:.9rem;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px"></textarea>
+  <textarea id="plan" readonly rows="9"></textarea>
   <div class="row"><button id="copy" type="button">Copy trip plan</button><span class="note" id="copyMsg"></span></div>
 </section>
-
-<style>
-details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-summary{font-family:var(--display);font-size:1.15rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
-details>div{display:flex;flex-direction:column;gap:12px;margin-top:12px}
-footer{font-size:.85rem;color:var(--ink2)}
-</style>
-<details>
-  <summary>Boat</summary>
+</div>
+<div data-panel="setup" class="off">
+<section>
+  <h2>Boat</h2>
   <div>
     <div class="grid">
       <label>Name<input type="text" id="b_name" data-k="boat.name"></label>
@@ -267,10 +298,9 @@ footer{font-size:.85rem;color:var(--ink2)}
     </div>
     <p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p>
   </div>
-</details>
-
-<details>
-  <summary>Your limits</summary>
+</section>
+<section>
+  <h2>Your limits</h2>
   <div>
     <div class="grid">
       <label>Wind: marginal above kn<input type="number" id="l_w1" data-k="lim.w1" inputmode="decimal"></label>
@@ -286,12 +316,12 @@ footer{font-size:.85rem;color:var(--ink2)}
     <div class="row"><button id="suggest" type="button">Suggest limits for this hull length</button></div>
     <p class="note">These are rule-of-thumb starting points for a 5 m class aluminium boat, not official figures. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p>
   </div>
-</details>
-
-<p class="note" id="offMsg" style="margin:0"></p>
+</section>
+<p class="note" id="offMsg"></p>
 <footer>A planning aid, not a safety guarantee. Forecast models miss local effects and the map shows no depths. The skipper decides.</footer>
-
+</div>
 </main>
+<nav class="tabs" aria-label="Sections"><div><a href="#plan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg>Plan</a><a href="#underway"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>Under way</a><a href="#checks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Checks</a><a href="#setup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18l-2.2 3.5H5.2zM12 3v11M12 4.5l6 8.5h-6M12 7l-4.5 6H12"/></svg>Boat</a></div></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -462,7 +492,8 @@ function render(){
  /* verdict */
  var v=$("verdict");v.className=P.legs.length?(E.nodata&&lv===0?"":CLS[lv]):"";
  $("vHead").textContent=!P.legs.length?"Add a route to check it":E.nodata&&lv===0?"Forecast missing for part of this trip":["Within your limits","Marginal for this boat","Outside your limits"][lv];
- $("vStats").innerHTML=P.legs.length?"<span>"+dayLabel(S.trip.date)+"</span><span>"+r1(P.total)+" nm</span><span>"+hm(P.start)+" to "+hm(P.end)+"</span><span>"+Math.round(E.need)+" of "+Math.round(E.fuel)+" L</span><span>up to "+r1(off)+" nm offshore</span>":"";
+ $("vStats").innerHTML=P.legs.length?kv("Day",dayLabel(S.trip.date))+kv("Leave",hm(P.start))+kv("Back",hm(P.end))+kv("Distance",r1(P.total)+" nm")+kv("Fuel",Math.round(E.need)+" / "+Math.round(E.fuel)+" L")+kv("Offshore",r1(off)+" nm"):"";
+ var lamp=$("status"),lc=!P.legs.length||(E.nodata&&lv===0)?"none":CLS[lv];lamp.className="lamp "+lc;lamp.textContent=!P.legs.length?"No route":lc==="none"?"No forecast":["Go","Marginal","No-go"][lv];
  if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
  if(E.nodata)why.push("The forecast does not cover every leg at this time. Pick a time inside the next week.");
  if(P.legs.length&&reqT<reqN)why.push("Gear: "+(reqN-reqT)+" required item"+(reqN-reqT>1?"s":"")+" not ticked yet");
@@ -474,7 +505,7 @@ function render(){
  $("manualBox").hidden=mode==="live";
  grid();drawRoute();underway();save();
 }
-function kv(a,b){return "<span>"+a+"</span><span>"+b+"</span>"}
+function kv(a,b){return '<div class="tile"><span>'+a+"</span><b>"+b+"</b></div>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function name(p){return p.n||(Math.abs(p.lat).toFixed(3)+"S "+p.lon.toFixed(3)+"E")}
 
@@ -684,7 +715,16 @@ if("serviceWorker" in navigator&&location.hostname&&!/claude/i.test(location.hos
 }
 window.addEventListener("online",function(){if(mode==="live"||!S.cond.edited)loadLive(true)});
 
-initMap();drawTrail();render();
+/* tabs */
+var TABS=["plan","underway","checks","setup"];
+function showTab(){
+ var t=(location.hash||"").slice(1);if(TABS.indexOf(t)<0)t="plan";
+ document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("off",p.dataset.panel.split(" ").indexOf(t)<0)});
+ document.querySelectorAll("nav.tabs a").forEach(function(a){if(a.getAttribute("href")==="#"+t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ document.body.dataset.tab=t;if(map)map.invalidateSize();window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",showTab);
+initMap();showTab();drawTrail();render();
 if(!/claude/i.test(location.hostname))loadLive();
 })();
 </script>
