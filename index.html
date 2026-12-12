@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passage planner</title>
+<meta name="claude:search" content="A boating passage planner for Perth waters. Tap a route onto a map with sea marks, set the boat and trip details, and get a leg-by-leg go, marginal or no-go check from the live marine forecast, with a grid of the best departure times, fuel, daylight, required safety gear and a trip plan to send to a shore contact. Also called a float plan or trip planner.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one phone-width column, verdict first, chart second, working detail below. Chart conventions: buff land, blue water, magenta route. */
+:root{
+  --water:#e3eef3; --land:#efe2b4; --coast:#8a7a45; --paper:#f6f8f9; --panel:#ffffff;
+  --ink:#14283a; --ink2:#51657a; --line:#cfd9e0; --route:#b4127a;
+  --go:#1c7c54; --go-bg:#dcf1e6; --warn:#9a6200; --warn-bg:#fbeccb; --stop:#b3261e; --stop-bg:#f9dedb;
+  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --water:#10263a; --land:#3a3520; --coast:#a59660; --paper:#0b1722; --panel:#12212f;
+  --ink:#e6eef4; --ink2:#9db0c0; --line:#263a4b; --route:#f062b8;
+  --go:#5fd3a0; --go-bg:#113626; --warn:#f0bb55; --warn-bg:#3d2e0c; --stop:#ff8a80; --stop-bg:#451815;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --water:#10263a; --land:#3a3520; --coast:#a59660; --paper:#0b1722; --panel:#12212f;
+  --ink:#e6eef4; --ink2:#9db0c0; --line:#263a4b; --route:#f062b8;
+  --go:#5fd3a0; --go-bg:#113626; --warn:#f0bb55; --warn-bg:#3d2e0c; --stop:#ff8a80; --stop-bg:#451815;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--body);font-variant-numeric:tabular-nums}
+main{max-width:600px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h2{font-size:1.15rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--ink2);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:500}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--route);outline-offset:2px}
+input,select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%;min-width:0}
+label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--ink2);min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.note{font-size:.85rem;color:var(--ink2);margin:0}
+.pill{display:inline-block;font-family:var(--display);font-weight:700;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.go{color:var(--go);background:var(--go-bg)} .warn{color:var(--warn);background:var(--warn-bg)} .stop{color:var(--stop);background:var(--stop-bg)} .none{color:var(--ink2);background:var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+header h1{font-size:1.7rem;font-weight:700}
+header span{font-family:var(--display);font-weight:600;color:var(--ink2)}
+</style>
+<header>
+  <h1>Passage planner</h1>
+  <span id="boatChip">Quintrex Ocean Spirit 520</span>
+</header>
+
+<style>
+#verdict{border-left-width:8px;gap:8px}
+#verdict.go{border-left-color:var(--go);background:var(--panel);color:var(--ink)}
+#verdict.warn{border-left-color:var(--warn);background:var(--panel);color:var(--ink)}
+#verdict.stop{border-left-color:var(--stop);background:var(--panel);color:var(--ink)}
+#vHead{font-family:var(--display);font-size:1.6rem;font-weight:700;line-height:1.1}
+#vStats{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:var(--display);font-weight:600;color:var(--ink2)}
+#vWhy{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+</style>
+<section id="verdict" aria-live="polite">
+  <div id="vHead"></div>
+  <div id="vStats"></div>
+  <ul id="vWhy"></ul>
+</section>
+
+<style>
+#map{width:100%;height:min(62vh,460px);min-height:320px;border:1px solid var(--line);border-radius:6px;background:var(--water);font-family:var(--body);z-index:0}
+.wp{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;font:700 13px var(--body);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row select{width:auto;flex:1 1 130px}
+#toast{font-size:.85rem;color:var(--stop);min-height:1.2em;margin:0}
+</style>
+<section>
+  <h2>Route</h2>
+  <p class="note">Tap the map to add waypoints. Drag a numbered point to move it. White dots are harbours and marks you can tap.</p>
+  <div class="row">
+    <select id="view" aria-label="Chart area">
+      <option value="metro">Hillarys to Rottnest</option>
+      <option value="north">Two Rocks to Hillarys</option>
+      <option value="south">Cockburn Sound and south</option>
+      <option value="all">Whole coast</option>
+    </select>
+    <button id="undo" type="button">Undo</button>
+    <button id="clear" type="button">Clear</button>
+  </div>
+  <div id="map"></div>
+  <p id="toast" role="status"></p>
+  <p class="note">The dashed line is roughly 4 nm from the mainland. Sea marks come from OpenSeaMap and are incomplete, and the map shows no depths. Check the route against a proper chart.</p>
+</section>
+
+<section>
+  <h2>Trip</h2>
+  <div class="grid">
+    <label>Date<input type="date" id="t_date" data-k="trip.date"></label>
+    <label>Depart<input type="time" id="t_time" data-k="trip.time"></label>
+    <label>Hours at destination<input type="number" id="t_stop" data-k="trip.stopH" min="0" step="0.5" inputmode="decimal"></label>
+    <label>People aboard<input type="number" id="t_pax" data-k="trip.pax" min="1" step="1" inputmode="numeric"></label>
+  </div>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--ink)"><input type="checkbox" id="t_ret" data-k="trip.ret" style="width:auto"> Return the same way</label>
+</section>
+
+<style>
+#condTag{font-size:.85rem;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:6px 10px;border-radius:6px;margin:0}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{font-family:var(--display);font-weight:600;padding:0 6px}
+</style>
+<section>
+  <h2>Conditions</h2>
+  <p class="note" id="liveMsg">Check the <a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a> before you leave.</p>
+  <div id="manualBox" style="display:flex;flex-direction:column;gap:12px">
+  <p id="condTag">Example conditions. Replace with the forecast for your day.</p>
+  <fieldset>
+    <legend>Before the change</legend>
+    <div class="grid">
+      <label>Wind kn<input type="number" id="am_wind" data-k="cond.am.wind" min="0" inputmode="decimal"></label>
+      <label>Gusts kn<input type="number" id="am_gust" data-k="cond.am.gust" min="0" inputmode="decimal"></label>
+      <label>From<select id="am_dir" data-k="cond.am.dir" class="dirsel"></select></label>
+      <label>Sea m<input type="number" id="am_sea" data-k="cond.am.sea" min="0" step="0.1" inputmode="decimal"></label>
+      <label>Swell m<input type="number" id="am_swell" data-k="cond.am.swell" min="0" step="0.1" inputmode="decimal"></label>
+      <label>Swell period s<input type="number" id="am_per" data-k="cond.am.per" min="0" inputmode="decimal"></label>
+    </div>
+  </fieldset>
+  <label style="max-width:220px">Wind change or sea breeze at<input type="time" id="c_change" data-k="cond.change"></label>
+  <fieldset>
+    <legend>After the change</legend>
+    <div class="grid">
+      <label>Wind kn<input type="number" id="pm_wind" data-k="cond.pm.wind" min="0" inputmode="decimal"></label>
+      <label>Gusts kn<input type="number" id="pm_gust" data-k="cond.pm.gust" min="0" inputmode="decimal"></label>
+      <label>From<select id="pm_dir" data-k="cond.pm.dir" class="dirsel"></select></label>
+      <label>Sea m<input type="number" id="pm_sea" data-k="cond.pm.sea" min="0" step="0.1" inputmode="decimal"></label>
+      <label>Swell m<input type="number" id="pm_swell" data-k="cond.pm.swell" min="0" step="0.1" inputmode="decimal"></label>
+      <label>Swell period s<input type="number" id="pm_per" data-k="cond.pm.per" min="0" inputmode="decimal"></label>
+    </div>
+  </fieldset>
+  </div>
+  <div class="row">
+    <button id="live" type="button">Load live forecast</button>
+    <button id="manual" type="button" hidden>Use my own figures instead</button>
+  </div>
+</section>
+
+<style>
+#manualBox[hidden]{display:none!important}
+#grid{display:flex;flex-direction:column;gap:4px}
+.grow{display:grid;grid-template-columns:52px repeat(11,1fr);gap:3px;align-items:center;font-size:.8rem;color:var(--ink2)}
+.ghead span{text-align:center;font-family:var(--display);font-weight:600}
+.cell{padding:0;height:30px;border-radius:5px;border:1px solid transparent;min-width:0}
+.cell.go{background:var(--go)}.cell.warn{background:var(--warn)}.cell.stop{background:var(--stop)}.cell.none{background:var(--line)}
+.cell.on{outline:3px solid var(--ink);outline-offset:1px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--ink2)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<section>
+  <h2>Best time to leave</h2>
+  <p class="note" id="gridMsg"></p>
+  <div id="grid"></div>
+  <div class="key"><span><i style="background:var(--go)"></i>Within limits</span><span><i style="background:var(--warn)"></i>Marginal</span><span><i style="background:var(--stop)"></i>Outside limits</span><span><i style="background:var(--line)"></i>Past or no forecast</span></div>
+  <p class="note">Each square runs the whole trip, both ways, leaving on that hour.</p>
+</section>
+
+<style>
+#legs{display:flex;flex-direction:column;gap:10px}
+.leg{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.leg.go{border-left-color:var(--go);background:none;color:inherit}.leg.warn{border-left-color:var(--warn);background:none;color:inherit}.leg.stop{border-left-color:var(--stop);background:none;color:inherit}
+.leg b{font-family:var(--display);font-size:1.05rem;font-weight:600}
+.legtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.leg small{color:var(--ink2);font-size:.85rem}
+</style>
+<section>
+  <h2>Leg by leg</h2>
+  <div id="legs"></div>
+</section>
+
+<style>
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.kv span:nth-child(odd){color:var(--ink2)}
+.kv span:nth-child(even){font-weight:600;text-align:right}
+.bar{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--go)}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:66.67%}
+</style>
+<section>
+  <h2>Fuel and daylight</h2>
+  <div class="bar" role="img" aria-label="Fuel needed against fuel aboard"><i id="fuelBar"></i><u title="Two thirds of fuel aboard"></u></div>
+  <p class="note">Bar shows fuel needed against fuel aboard. The line marks two thirds, which keeps a third in reserve.</p>
+  <div class="kv" id="fuelKv"></div>
+</section>
+
+<style>
+#gear{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#gear label{flex-direction:row;gap:10px;align-items:flex-start;font-size:1rem;color:var(--ink)}
+#gear input{width:auto;margin-top:4px;flex:none}
+#gear small{display:block;color:var(--ink2);font-size:.85rem}
+#gear .rec{opacity:.85}
+</style>
+<section>
+  <h2>Safety gear</h2>
+  <p class="note" id="gearLead"></p>
+  <ul id="gear"></ul>
+  <p class="note">From the WA Department of Transport rules for registrable vessels 4.8 m and longer. Distances here are measured from the mainland on a schematic coastline, so treat them as approximate. <a href="https://www.transport.wa.gov.au/safetyequipment">Check the current rules</a>.</p>
+</section>
+
+<section>
+  <h2>Shore contact</h2>
+  <p class="note">Send this to whoever is waiting at home before you leave.</p>
+  <textarea id="plan" readonly rows="9" style="width:100%;font:inherit;font-size:.9rem;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px"></textarea>
+  <div class="row"><button id="copy" type="button">Copy trip plan</button><span class="note" id="copyMsg"></span></div>
+</section>
+
+<style>
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+summary{font-family:var(--display);font-size:1.15rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
+details>div{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+footer{font-size:.85rem;color:var(--ink2)}
+</style>
+<details>
+  <summary>Boat</summary>
+  <div>
+    <div class="grid">
+      <label>Name<input type="text" id="b_name" data-k="boat.name"></label>
+      <label>Hull length m<input type="number" id="b_len" data-k="boat.len" min="2" step="0.01" inputmode="decimal"></label>
+      <label>Cruise speed kn<input type="number" id="b_speed" data-k="boat.speed" min="1" inputmode="decimal"></label>
+      <label>Fuel burn at cruise L/h<input type="number" id="b_burn" data-k="boat.burn" min="1" inputmode="decimal"></label>
+      <label>Fuel aboard L<input type="number" id="b_fuel" data-k="boat.fuel" min="0" inputmode="decimal"></label>
+      <label>Draft m<input type="number" id="b_draft" data-k="boat.draft" min="0" step="0.05" inputmode="decimal"></label>
+    </div>
+    <p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p>
+  </div>
+</details>
+
+<details>
+  <summary>Your limits</summary>
+  <div>
+    <div class="grid">
+      <label>Wind: marginal above kn<input type="number" id="l_w1" data-k="lim.w1" inputmode="decimal"></label>
+      <label>Wind: no-go above kn<input type="number" id="l_w2" data-k="lim.w2" inputmode="decimal"></label>
+      <label>Gusts: marginal above kn<input type="number" id="l_g1" data-k="lim.g1" inputmode="decimal"></label>
+      <label>Gusts: no-go above kn<input type="number" id="l_g2" data-k="lim.g2" inputmode="decimal"></label>
+      <label>Sea: marginal above m<input type="number" id="l_s1" data-k="lim.s1" step="0.1" inputmode="decimal"></label>
+      <label>Sea: no-go above m<input type="number" id="l_s2" data-k="lim.s2" step="0.1" inputmode="decimal"></label>
+      <label>Swell: marginal above m<input type="number" id="l_z1" data-k="lim.z1" step="0.1" inputmode="decimal"></label>
+      <label>Swell: no-go above m<input type="number" id="l_z2" data-k="lim.z2" step="0.1" inputmode="decimal"></label>
+      <label>Short swell under s<input type="number" id="l_p" data-k="lim.p" inputmode="decimal"></label>
+    </div>
+    <div class="row"><button id="suggest" type="button">Suggest limits for this hull length</button></div>
+    <p class="note">These are rule-of-thumb starting points for a 5 m class aluminium boat, not official figures. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p>
+  </div>
+</details>
+
+<footer>A planning aid, not a safety guarantee. Forecast models miss local effects and the map shows no depths. The skipper decides.</footer>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var COAST=[[-31.20,115.42],[-31.35,115.50],[-31.495,115.583],[-31.55,115.62],[-31.67,115.69],[-31.69,115.70],[-31.73,115.72],[-31.76,115.727],[-31.79,115.733],[-31.823,115.737],[-31.875,115.751],[-31.894,115.755],[-31.935,115.755],[-31.975,115.752],[-31.995,115.750],[-32.055,115.730],[-32.075,115.750],[-32.115,115.760],[-32.137,115.738],[-32.150,115.765],[-32.23,115.765],[-32.275,115.73],[-32.270,115.685],[-32.305,115.71],[-32.34,115.745],[-32.37,115.715],[-32.405,115.745],[-32.445,115.755],[-32.52,115.72],[-32.61,115.63],[-32.80,115.62]];
+var PLACES=[
+ {n:"Two Rocks",lat:-31.497,lon:115.578,r:1},{n:"Mindarie",lat:-31.690,lon:115.697,r:1},{n:"Ocean Reef",lat:-31.762,lon:115.723,r:1},
+ {n:"Hillarys",lat:-31.823,lon:115.733,r:1},{n:"Fremantle",lat:-32.050,lon:115.728,r:1},{n:"Woodman Point",lat:-32.143,lon:115.748,r:1},
+ {n:"Point Peron",lat:-32.272,lon:115.690,r:1},{n:"Mandurah",lat:-32.520,lon:115.712,r:1},
+ {n:"Thomson Bay",lat:-31.996,lon:115.558,r:1},{n:"West End",lat:-32.025,lon:115.440,r:0},{n:"Five Fathom Bank (approx)",lat:-32.28,lon:115.60,r:0}
+];
+var VIEWS={metro:[[-32.10,115.42],[-31.76,115.78]],north:[[-31.86,115.45],[-31.46,115.78]],south:[[-32.55,115.50],[-32.03,115.80]],all:[[-32.62,115.30],[-31.40,115.85]]};
+var DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+var KEY="passage-planner-v1",HOURS=[5,6,7,8,9,10,11,12,13,14,15];
+
+function perth(off){return new Date(Date.now()+8*3600e3+(off||0)*864e5).toISOString().slice(0,10)}
+function addDays(d,n){return new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10)}
+function dayLabel(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",timeZone:"UTC"})}
+var S={
+ boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5},
+ lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8},
+ trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true},
+ cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
+ route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
+ gear:{},view:"metro"
+};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var mode="manual",live={};
+
+/* geometry, all in nautical miles */
+var RAD=Math.PI/180;
+function xy(lat,lon){return [lon*Math.cos(-31.9*RAD)*60,lat*60]}
+function dist(a,b){var p=xy(a.lat,a.lon),q=xy(b.lat,b.lon);return Math.hypot(p[0]-q[0],p[1]-q[1])}
+function bearing(a,b){var p=xy(a.lat,a.lon),q=xy(b.lat,b.lon);return (Math.atan2(q[0]-p[0],q[1]-p[1])/RAD+360)%360}
+function segDist(p,a,b){var dx=b[0]-a[0],dy=b[1]-a[1],t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1);t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+var COASTXY=COAST.map(function(c){return xy(c[0],c[1])});
+function offshore(lat,lon){var p=xy(lat,lon),m=1e9;for(var i=0;i<COASTXY.length-1;i++)m=Math.min(m,segDist(p,COASTXY[i],COASTXY[i+1]));return m}
+function coastLon(lat){var best=null;for(var i=0;i<COAST.length-1;i++){var a=COAST[i],b=COAST[i+1];if((a[0]>=lat)!==(b[0]>=lat)){var x=a[1]+(b[1]-a[1])*(lat-a[0])/(b[0]-a[0]);if(best===null||x<best)best=x}}return best}
+function line4(lat){var c=coastLon(lat);if(c===null)return null;var lo=c-0.6,hi=c;for(var i=0;i<14;i++){var m=(lo+hi)/2;if(offshore(lat,m)>4)lo=m;else hi=m}return lo}
+
+/* sun, Perth time (UTC+8), minutes after midnight */
+function sun(dateStr,lat,lon,rise){
+ var d=new Date(dateStr+"T00:00:00Z"),N=Math.round((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),lh=lon/15;
+ var t=N+((rise?6:18)-lh)/24,M=0.9856*t-3.289;
+ var L=(M+1.916*Math.sin(M*RAD)+0.020*Math.sin(2*M*RAD)+282.634+720)%360;
+ var RA=(Math.atan(0.91764*Math.tan(L*RAD))/RAD+360)%360;RA=(RA+Math.floor(L/90)*90-Math.floor(RA/90)*90)/15;
+ var sd=0.39782*Math.sin(L*RAD),cd=Math.cos(Math.asin(sd));
+ var cH=(Math.cos(90.833*RAD)-sd*Math.sin(lat*RAD))/(cd*Math.cos(lat*RAD));
+ var H=(rise?360-Math.acos(cH)/RAD:Math.acos(cH)/RAD)/15;
+ var UT=(H+RA-0.06571*t-6.622-lh+48)%24;return Math.round(((UT+8)%24)*60);
+}
+function hm(min){var m=Math.round(min),d=Math.floor(m/1440);m=((m%1440)+1440)%1440;var s=("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2);return d>0?s+" (+"+d+"d)":s}
+function toMin(s){var p=(s||"0:0").split(":");return (+p[0])*60+(+p[1]||0)}
+function num(v){v=parseFloat(v);return isFinite(v)?v:0}
+function r1(v){return Math.round(v*10)/10}
+
+/* conditions */
+function liveKey(lat,lon){return lat.toFixed(1)+","+lon.toFixed(1)}
+function condAt(lat,lon,min,date){
+ if(mode==="live"){
+  var L=live[liveKey(lat,lon)];if(!L)return null;
+  var d=new Date(Date.parse(date+"T00:00:00Z")+Math.round(min/60)*3600e3),k=d.toISOString().slice(0,13)+":00",i=L.time.indexOf(k);
+  if(i<0||L.wind[i]==null)return null;
+  return {wind:L.wind[i],gust:L.gust[i],deg:L.dir[i],sea:L.sea[i]||0,swell:L.swell[i]||0,per:L.per[i]||0,src:"Model for "+k.slice(11)};
+ }
+ var after=(min%1440)>=toMin(S.cond.change),c=after?S.cond.pm:S.cond.am;
+ return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
+}
+function rate(c){
+ var l=S.lim,why=[],lv=0;
+ function chk(v,a,b,label,unit){v=unit===" kn"?Math.round(v):r1(v);if(v>num(b)){lv=Math.max(lv,2);why.push(label+" "+v+unit+" is over your "+b+unit+" no-go limit")}else if(v>num(a)){lv=Math.max(lv,1);why.push(label+" "+v+unit+" is over "+a+unit)}}
+ chk(c.wind,l.w1,l.w2,"wind"," kn");chk(c.gust,l.g1,l.g2,"gusts"," kn");chk(c.sea,l.s1,l.s2,"sea"," m");
+ var z=c.swell>num(l.z2)?2:c.swell>num(l.z1)?1:0;
+ if(c.swell>1&&c.per>0&&c.per<num(l.p)){z=Math.min(2,z+1);why.push("swell "+r1(c.swell)+" m at a short "+r1(c.per)+" s")}
+ else if(z)why.push("swell "+r1(c.swell)+" m is over "+(z===2?l.z2:l.z1)+" m");
+ lv=Math.max(lv,z);return {lv:lv,why:why};
+}
+function rel(windDeg,brg){var a=Math.abs(((windDeg-brg+540)%360)-180);return a<45?"on the nose":a<135?"on the beam":"from behind"}
+var CLS=["go","warn","stop"],WORD=["Within limits","Marginal","Outside limits"];
+
+function plan(date,start){
+ var pts=S.route.slice(),turn=pts.length-1;
+ if(S.trip.ret&&pts.length>1)pts=pts.concat(S.route.slice(0,-1).reverse());
+ var t=start,legs=[],total=0,maxOff=0,sp=Math.max(1,num(S.boat.speed));
+ for(var i=0;i<pts.length-1;i++){
+  var a=pts[i],b=pts[i+1],d=dist(a,b),t0=t,t1=t+d/sp*60,mid={lat:(a.lat+b.lat)/2,lon:(a.lon+b.lon)/2};
+  var n=Math.max(2,Math.ceil(d/0.25));for(var k=0;k<=n;k++)maxOff=Math.max(maxOff,offshore(a.lat+(b.lat-a.lat)*k/n,a.lon+(b.lon-a.lon)*k/n));
+  var ref=null;PLACES.forEach(function(p){if(!p.r)return;var dd=dist(mid,p);if(!ref||dd<ref.d)ref={n:p.n,d:dd}});
+  var c=condAt(mid.lat,mid.lon,(t0+t1)/2,date);
+  legs.push({a:a,b:b,d:d,brg:bearing(a,b),t0:t0,t1:t1,c:c,r:c?rate(c):null,ref:ref,ret:i>=turn});
+  total+=d;t=t1;if(i===turn-1&&S.trip.ret)t+=num(S.trip.stopH)*60;
+ }
+ return {legs:legs,total:total,maxOff:maxOff,end:t,start:start};
+}
+/* one full check of the trip for a given day and departure time */
+function evaluate(date,start){
+ var P=plan(date,start),lv=0,why=[],nodata=false;
+ P.legs.forEach(function(g,i){if(g.r){lv=Math.max(lv,g.r.lv);if(g.r.lv)why.push("Leg "+(i+1)+(g.ret?" (return)":"")+": "+g.r.why.join(", "))}else nodata=true});
+ var hours=P.legs.reduce(function(s,g){return s+(g.t1-g.t0)/60},0),base=hours*num(S.boat.burn),rough=lv>0,need=base*(rough?1.25:1),fuel=num(S.boat.fuel);
+ var fl=need>fuel?2:need>fuel*2/3?1:0;
+ if(fl===2)why.push("Fuel: needs "+Math.round(need)+" L and you have "+Math.round(fuel)+" L");
+ else if(fl===1)why.push("Fuel: "+Math.round(need)+" L eats into your one-third reserve");
+ var p0=S.route[0]||{lat:-31.95,lon:115.7},rise=sun(date,p0.lat,p0.lon,true),set=sun(date,p0.lat,p0.lon,false),dl=0;
+ if(P.legs.length){
+  if(P.end>set){dl=2;why.push("Daylight: back at "+hm(P.end)+", after sunset at "+hm(set))}
+  else if(P.end>set-45){dl=1;why.push("Daylight: back only "+Math.round(set-P.end)+" min before sunset")}
+  if(P.start<rise-30){dl=Math.max(dl,1);why.push("Daylight: leaving "+Math.round(rise-P.start)+" min before sunrise")}
+ }
+ return {P:P,lv:Math.max(lv,fl,dl),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
+}
+
+function render(){
+ var E=evaluate(S.trip.date,toMin(S.trip.time)),P=E.P,why=E.why.slice(),lv=E.lv;
+ $("boatChip").textContent=S.boat.name;
+ var h="";
+ P.legs.forEach(function(g,i){
+  var cls=g.r?CLS[g.r.lv]:"none",word=g.r?WORD[g.r.lv]:"No forecast";
+  h+='<div class="leg '+cls+'"><div class="legtop"><b>'+(i+1)+". "+esc(name(g.a))+" to "+esc(name(g.b))+'</b><span class="pill '+cls+'">'+word+"</span></div>"+
+   "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+"</span>"+
+   (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+Math.round(g.c.wind)+" kn, gusts "+Math.round(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s</span>":"<span>No forecast for this time.</span>")+
+   "<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
+ });
+ $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
+ $("fuelBar").style.width=Math.min(100,E.fuel?E.need/E.fuel*100:100)+"%";$("fuelBar").style.background="var(--"+CLS[E.fl]+")";
+ $("fuelKv").innerHTML=kv("Distance",r1(P.total)+" nm")+kv("Time under way",Math.floor(E.hours)+" h "+Math.round(E.hours%1*60)+" min")+kv("Fuel at cruise",Math.round(E.base)+" L")+
+  (E.rough?kv("With 25% rough-water allowance",Math.round(E.need)+" L"):"")+kv("Fuel aboard",Math.round(E.fuel)+" L")+kv("Left on return",Math.round(E.fuel-E.need)+" L")+
+  kv("Sunrise / sunset",hm(E.rise)+" / "+hm(E.set))+kv("Back at the ramp",P.legs.length?hm(P.end):"–");
+ /* gear */
+ var off=P.maxOff,items=[];
+ if(off<=0.216)items.push(["lj","Lifejacket, Level 100 or higher, for each of the "+S.trip.pax+" aboard","Carried.",1]);
+ else{
+  items.push(["lj","Lifejacket, Level 100 or higher, for each of the "+S.trip.pax+" aboard","Carried. Children aged 1 to 12 must wear theirs.",1]);
+  items.push(["epirb","GPS-enabled EPIRB carried, or GPS-enabled PLB worn","DoT lists 1 September 2028 as the upgrade deadline for older units.",1]);
+  items.push(["flares","2 handheld red and 2 handheld orange flares, in date","An electronic visual distress signal can replace flares if you have the GPS EPIRB or PLB.",1]);
+  if(off>4)items.push(["radio","Marine radio, VHF or HF","Required beyond 4 nm. 27 MHz sets stop being compliant after 1 September 2028.",1]);
+ }
+ items.push(["anchor","Anchor and line","Recommended. No longer a legal requirement.",0],["bilge","Bilge pump or bailer","Recommended.",0],["fire","Fire extinguisher","Recommended.",0]);
+ if(off<=4)items.push(["radio2","Marine radio","Recommended inside 4 nm.",0]);
+ var reqN=0,reqT=0;
+ $("gear").innerHTML=items.map(function(it){var on=!!S.gear[it[0]];if(it[3]){reqN++;if(on)reqT++}
+  return '<li class="'+(it[3]?"":"rec")+'"><label><input type="checkbox" id="g_'+it[0]+'" data-g="'+it[0]+'"'+(on?" checked":"")+"><span>"+it[1]+(it[3]?' <span class="pill none">Required</span>':"")+"<small>"+it[2]+"</small></span></label></li>"}).join("");
+ $("gearLead").textContent=P.legs.length?"This route gets about "+r1(off)+" nm from the mainland, which puts it in "+(off<=0.216?"protected waters (within 400 m)":off>4?"unprotected waters beyond 4 nm":"unprotected waters inside 4 nm")+". "+reqT+" of "+reqN+" required items ticked.":"Add a route to see what applies.";
+ /* verdict */
+ var v=$("verdict");v.className=P.legs.length?(E.nodata&&lv===0?"":CLS[lv]):"";
+ $("vHead").textContent=!P.legs.length?"Add a route to check it":E.nodata&&lv===0?"Forecast missing for part of this trip":["Within your limits","Marginal for this boat","Outside your limits"][lv];
+ $("vStats").innerHTML=P.legs.length?"<span>"+dayLabel(S.trip.date)+"</span><span>"+r1(P.total)+" nm</span><span>"+hm(P.start)+" to "+hm(P.end)+"</span><span>"+Math.round(E.need)+" of "+Math.round(E.fuel)+" L</span><span>up to "+r1(off)+" nm offshore</span>":"";
+ if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
+ if(E.nodata)why.push("The forecast does not cover every leg at this time. Pick a time inside the next week.");
+ if(P.legs.length&&reqT<reqN)why.push("Gear: "+(reqN-reqT)+" required item"+(reqN-reqT>1?"s":"")+" not ticked yet");
+ $("vWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
+ /* trip plan */
+ var names=S.route.map(name).join(" > ")+(S.trip.ret&&S.route.length>1?" > "+name(S.route[0]):"");
+ $("plan").value=P.legs.length?["TRIP PLAN, "+S.trip.date,"Boat: "+S.boat.name+", "+S.boat.len+" m","People aboard: "+S.trip.pax,"Route: "+names,"Leaving: "+hm(P.start)+" from "+name(S.route[0]),"Expected back: "+hm(P.end),"Furthest offshore: about "+r1(off)+" nm","Fuel aboard: "+Math.round(E.fuel)+" L, needs about "+Math.round(E.need)+" L","If you have not heard from me by "+hm(P.end+60)+", call me. If there is no answer, call Water Police on 9442 8600, or 000 in an emergency."].join("\n"):"";
+ $("condTag").hidden=mode==="live"||S.cond.edited;
+ $("manualBox").hidden=mode==="live";
+ grid();drawRoute();save();
+}
+function kv(a,b){return "<span>"+a+"</span><span>"+b+"</span>"}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function name(p){return p.n||(Math.abs(p.lat).toFixed(3)+"S "+p.lon.toFixed(3)+"E")}
+
+/* departure window */
+function grid(){
+ var box=$("grid");if(S.route.length<2){box.innerHTML="";$("gridMsg").textContent="Add a route to compare departure times.";return}
+ var days=[],n=mode==="live"?6:1,d0=mode==="live"?perth(0):S.trip.date;
+ for(var i=0;i<n;i++)days.push(addDays(d0,i));
+ if(days.indexOf(S.trip.date)<0)days.push(S.trip.date);
+ var sel=toMin(S.trip.time),first=null,nowD=perth(0),nowM=toMin(new Date(Date.now()+8*3600e3).toISOString().slice(11,16));
+ var h='<div class="grow ghead"><span></span>'+HOURS.map(function(x){return "<span>"+("0"+x).slice(-2)+"</span>"}).join("")+"</div>";
+ days.forEach(function(d){
+  h+='<div class="grow"><span>'+dayLabel(d)+"</span>";
+  HOURS.forEach(function(x){var e=evaluate(d,x*60);if(d<nowD||(d===nowD&&x*60<nowM))e.nodata=true;var cls=e.nodata?"none":CLS[e.lv],on=d===S.trip.date&&sel===x*60;
+   if(!first&&!e.nodata&&e.lv===0)first=dayLabel(d)+" at "+("0"+x).slice(-2)+":00";
+   h+='<button type="button" class="cell '+cls+(on?" on":"")+'" data-d="'+d+'" data-h="'+x+'" aria-label="'+dayLabel(d)+" "+x+":00, "+(e.nodata?"no forecast":WORD[e.lv])+'"'+(on?' aria-pressed="true"':"")+"></button>"});
+  h+="</div>";
+ });
+ box.innerHTML=h;
+ $("gridMsg").textContent=(first?"Earliest departure inside your limits: "+first+". ":"No departure in this window is inside your limits. ")+(mode==="live"?"Tap a square to check that time.":"Load the live forecast to compare the next six days.");
+}
+$("grid").addEventListener("click",function(e){var b=e.target.closest(".cell");if(!b)return;S.trip.date=b.dataset.d;S.trip.time=("0"+b.dataset.h).slice(-2)+":00";refill();render()});
+
+/* map */
+var map=null,routeLayer=null;
+function toast(m){$("toast").textContent=m;if(m)setTimeout(function(){if($("toast").textContent===m)$("toast").textContent=""},3500)}
+function changed(){if(mode==="live")loadLive();else render()}
+function addPt(pt){if(S.route.length>=12){toast("Twelve waypoints is the limit here.");return}pt.lat=Math.round(pt.lat*1e4)/1e4;pt.lon=Math.round(pt.lon*1e4)/1e4;S.route.push(pt);changed()}
+function initMap(){
+ if(!window.L){$("map").innerHTML='<p class="note" style="padding:12px">The map could not load. Check your connection and reload. Everything below still works for the saved route.</p>';return}
+ map=L.map("map",{zoomSnap:0.25});
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ L.tileLayer("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",{maxZoom:17,attribution:'sea marks &copy; <a href="https://www.openseamap.org">OpenSeaMap</a>'}).addTo(map);
+ map.fitBounds(VIEWS[S.view]);
+ var pts=[];for(var la=-31.25;la>-32.75;la-=0.01){var l4=line4(la);if(l4!==null)pts.push([la,l4])}
+ L.polyline(pts,{color:"#51657a",weight:1.5,dashArray:"6 5",interactive:false}).addTo(map);
+ PLACES.forEach(function(p){L.circleMarker([p.lat,p.lon],{radius:6,color:"#14283a",weight:2,fillColor:"#ffffff",fillOpacity:1,bubblingMouseEvents:false}).addTo(map).bindTooltip(p.n).on("click",function(){addPt({lat:p.lat,lon:p.lon,n:p.n})})});
+ map.on("click",function(e){var snap=null,best=18;PLACES.forEach(function(p){var d=map.latLngToContainerPoint([p.lat,p.lon]).distanceTo(e.containerPoint);if(d<best){best=d;snap=p}});
+  addPt(snap?{lat:snap.lat,lon:snap.lon,n:snap.n}:{lat:e.latlng.lat,lon:e.latlng.lng})});
+ routeLayer=L.layerGroup().addTo(map);
+}
+function drawRoute(){
+ if(!map)return;routeLayer.clearLayers();
+ var col=getComputedStyle(document.documentElement).getPropertyValue("--route").trim()||"#b4127a";
+ if(S.route.length>1)L.polyline(S.route.map(function(p){return [p.lat,p.lon]}),{color:col,weight:4,interactive:false}).addTo(routeLayer);
+ S.route.forEach(function(p,i){
+  var m=L.marker([p.lat,p.lon],{draggable:true,keyboard:false,title:name(p),icon:L.divIcon({className:"",html:'<span class="wp">'+(i+1)+"</span>",iconSize:[28,28],iconAnchor:[14,14]})}).addTo(routeLayer);
+  m.on("dragend",function(){var ll=m.getLatLng();S.route[i]={lat:Math.round(ll.lat*1e4)/1e4,lon:Math.round(ll.lng*1e4)/1e4};changed()});
+ });
+}
+$("undo").onclick=function(){S.route.pop();render()};
+$("clear").onclick=function(){S.route=[];render()};
+$("view").value=S.view;$("view").onchange=function(){S.view=this.value;if(map)map.fitBounds(VIEWS[S.view]);save()};
+
+/* inputs */
+document.querySelectorAll(".dirsel").forEach(function(s){s.innerHTML=DIRS.map(function(d){return "<option>"+d+"</option>"}).join("")});
+function path(k){var p=k.split("."),o=S;for(var i=0;i<p.length-1;i++)o=o[p[i]];return [o,p[p.length-1]]}
+document.querySelectorAll("[data-k]").forEach(function(el){
+ var pk=path(el.dataset.k);if(el.type==="checkbox")el.checked=!!pk[0][pk[1]];else el.value=pk[0][pk[1]];
+ el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",function(){
+  pk[0][pk[1]]=el.type==="checkbox"?el.checked:el.type==="number"?(el.value===""?0:parseFloat(el.value)):el.value;
+  if(el.dataset.k.indexOf("cond.")===0)S.cond.edited=true;
+  render();
+ });
+});
+function refill(){document.querySelectorAll("[data-k]").forEach(function(el){var pk=path(el.dataset.k);if(el.type!=="checkbox")el.value=pk[0][pk[1]]})}
+$("gear").addEventListener("change",function(e){var g=e.target.dataset.g;if(g){S.gear[g]=e.target.checked;render()}});
+$("suggest").onclick=function(){var f=Math.pow(Math.max(0.7,Math.min(1.6,num(S.boat.len)/5.33)),0.6),q=function(v,s){return Math.round(v*f/s)*s};
+ Object.assign(S.lim,{w1:q(12,1),w2:q(20,1),g1:q(18,1),g2:q(28,1),s1:r1(q(0.5,0.1)),s2:r1(q(1.0,0.1)),z1:r1(q(1.5,0.1)),z2:r1(q(2.5,0.1)),p:8});
+ refill();render()};
+$("copy").onclick=function(){var t=$("plan").value,done=function(ok){$("copyMsg").textContent=ok?"Copied.":"Copy did not work here. Select the text above and copy it."};
+ try{navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}};
+
+/* live forecast */
+var BOM='<a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a>';
+function loadLive(){
+ var P=plan(S.trip.date,0),keys={};P.legs.forEach(function(g){var la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;keys[liveKey(la,lo)]=[la.toFixed(1),lo.toFixed(1)]});
+ var todo=Object.keys(keys).filter(function(k){return !live[k]});
+ if(!Object.keys(keys).length){mode="manual";render();return}
+ if(todo.length)$("liveMsg").textContent="Loading forecast…";
+ Promise.all(todo.map(function(k){var q="latitude="+keys[k][0]+"&longitude="+keys[k][1]+"&timezone=Australia%2FPerth&forecast_days=7";
+  return Promise.all([
+   fetch("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn").then(function(r){if(!r.ok)throw new Error("weather "+r.status);return r.json()}),
+   fetch("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wind_wave_height,swell_wave_height,swell_wave_period").then(function(r){if(!r.ok)throw new Error("marine "+r.status);return r.json()})
+  ]).then(function(a){var w=a[0].hourly,m=a[1].hourly,idx=w.time.map(function(t){return m.time.indexOf(t)});
+   var pick=function(arr){return idx.map(function(i){return i<0||!arr?null:arr[i]})};
+   live[k]={time:w.time,wind:w.wind_speed_10m,gust:w.wind_gusts_10m,dir:w.wind_direction_10m,sea:pick(m.wind_wave_height),swell:pick(m.swell_wave_height),per:pick(m.swell_wave_period)}})
+ })).then(function(){mode="live";$("manual").hidden=false;$("live").hidden=true;$("liveMsg").innerHTML="Live Open-Meteo model forecast, read for each leg at the hour you will be there. Loaded "+hm(toMin(new Date(Date.now()+8*3600e3).toISOString().slice(11,16)))+". Models miss local effects, so check the "+BOM+" too.";render()},
+ function(err){if(window.console)console.warn("live forecast failed",err);mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="The live forecast could not load, so the check uses the figures you enter here. Take them from the "+BOM+".";render()});
+}
+$("live").onclick=loadLive;
+$("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
+
+initMap();render();
+if(!/claude/i.test(location.hostname))loadLive();
+})();
+</script>
+</body>
+</html>
