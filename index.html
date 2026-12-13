@@ -303,6 +303,50 @@ nav.tabs>div{grid-template-columns:repeat(5,1fr)}
 nav.tabs a{padding:8px 2px 7px;font-size:.62rem;letter-spacing:.07em;gap:2px}
 nav.tabs a span{white-space:nowrap}
 body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+/* v16 visual pass */
+:root{--paper:#e9eef2}
+h2{font:600 1.02rem/1.25 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+h2::after{display:none}
+section{border-radius:20px}
+button{background:var(--paper);border-color:transparent;box-shadow:none;font-weight:500}
+input,select,textarea{border-color:transparent;border-radius:12px}
+/* verdict hero */
+.vband{display:flex;align-items:center;gap:14px;padding:18px 16px}
+#vIcon{flex:none;display:flex;opacity:.95}
+#vHead{font-size:1.55rem;line-height:1.12}
+#vSub{font:500 .86rem var(--mono);opacity:.9;margin-top:5px}
+#verdict.go .vband{background:linear-gradient(135deg,#1a8a57,#0f5f3b)}
+#verdict.warn .vband{background:linear-gradient(135deg,#c47c08,#8c5400)}
+#verdict.stop .vband{background:linear-gradient(135deg,#d0352a,#8f1d16)}
+:root[data-night] #verdict .vband{background:#170403}
+#vSum{border-bottom:0;padding:14px 16px 4px}
+#vStats{padding:10px 16px 0}
+#vConf{padding:10px 16px 0}
+/* readouts as soft chips */
+.kv{gap:8px;background:none;border:0;border-radius:0;overflow:visible}
+.tile{background:var(--paper);border-radius:12px;padding:10px 12px}
+.kv.three .tile{align-items:flex-start}
+.kv.one .tile{padding:11px 12px}
+/* legs */
+.leg{border:0;border-left:5px solid var(--line);background:var(--paper);border-radius:14px}
+.leg b{display:flex;align-items:center;gap:9px}
+.leg .n{flex:none;font:600 .78rem var(--mono);font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);display:inline-flex;align-items:center;justify-content:center}
+.leg .pill{background:var(--panel)}
+/* switches for the yes/no options */
+label.check input[type=checkbox]{-webkit-appearance:none;appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .15s;margin:0;cursor:pointer;flex:none;order:2;margin-left:auto}
+label.check input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+label.check input[type=checkbox]:checked{background:var(--go-s)}
+label.check input[type=checkbox]:checked::before{transform:translateX(18px)}
+label.check{justify-content:space-between;padding:4px 0}
+/* tab bar */
+nav.tabs{border-top:0;box-shadow:0 -1px 0 rgba(14,34,51,.08),0 -6px 18px rgba(14,34,51,.06)}
+nav.tabs a{border-top:0;margin-top:0;padding:7px 2px 6px}
+nav.tabs a svg{padding:3px 14px;box-sizing:content-box;border-radius:999px}
+nav.tabs a[aria-current]{border-top:0}
+nav.tabs a[aria-current] svg{background:color-mix(in srgb,var(--route) 15%,transparent)}
+.cell{border-radius:5px}
+#gear li,.ticks li,.entry{border-top-color:var(--line)}
+.note{color:var(--ink2)}
 /* night: red on black to protect night vision; status is carried by the words */
 :root[data-night]{color-scheme:dark;--paper:#000;--panel:#0b0101;--ink:#ff5546;--ink2:#b83a2e;--line:#3d0f0a;--navy:#000;--on-navy:#ff5546;--route:#ff5546;--water:#000;
   --go:#ff7466;--go-bg:#260806;--go-s:#3d0f0a;--warn:#ff7466;--warn-bg:#3d0f0a;--warn-s:#6b1810;--stop:#ffb0a8;--stop-bg:#7a1a12;--stop-s:#a8231b}
@@ -325,7 +369,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 <main>
 <div data-panel="plan">
 <section id="verdict" aria-live="polite">
-  <div class="vband"><small>Trip check</small><div id="vHead"></div></div>
+  <div class="vband"><span id="vIcon" aria-hidden="true"></span><div><div id="vHead"></div><div id="vSub"></div></div></div>
   <p id="vWarn" hidden></p>
   <p id="vSum"></p>
   <div id="vStats" class="kv three"></div>
@@ -376,7 +420,11 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 <section>
   <h2>Under way</h2>
   <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button><button id="replayBtn" type="button" hidden>Replay my trail</button></div>
-  <p class="note" id="uwMsg">Shows where you are against the route and re-checks the rest of the trip with a fresh forecast every 30 minutes. Keep this page open while tracking.</p>
+  <div class="grid">
+    <label>Position updates<select id="u_gps" data-k="gps.every"><option value="1">Every second</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option></select></label>
+  </div>
+  <label class="check"><input type="checkbox" id="u_wake" data-k="gps.wake"> Keep the screen on while tracking</label>
+  <p class="note" id="uwMsg">Shows where you are against the route and re-checks the rest of the trip with a fresh forecast every 30 minutes. Keep this page open while tracking. Slower position updates and letting the screen sleep save the most battery.</p>
   <div id="uwTools" hidden>
     <div class="grid">
       <label>Fuel on the gauge now L<input type="number" id="u_gauge" data-k="trip.gauge" data-blank="1" min="0" inputmode="decimal" placeholder="optional"></label>
@@ -384,7 +432,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
     </div>
     <div class="row"><button id="anchorBtn" type="button">Set anchor alarm here</button><button id="trailBtn" type="button">Clear trail</button></div>
     <p id="anchorMsg" hidden></p>
-    <p class="note">The anchor alarm only sounds while this page is open with the screen on.</p>
+    <p class="note">While the anchor alarm is set, the screen stays on and position updates run at least every 5 seconds.</p>
   </div>
   <div id="uw" hidden>
     <div id="uwHead"></div>
@@ -651,11 +699,12 @@ var S={
  boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:""},
  lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8},
  trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false,slow:true,nights:0,retTime:"09:00"},
+ gps:{every:"10",wake:false},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
  route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
  gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},units:"kn",view:"metro"
 };
-try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre","gps"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var mode="manual",live={},liveAt=0;
 
@@ -788,7 +837,7 @@ function render(){
  var h="";
  P.legs.forEach(function(g,i){
   var cls=g.r?CLS[g.r.lv]:"none",word=g.r?WORD[g.r.lv]:"No forecast";
-  h+='<div class="leg '+cls+'"><div class="legtop"><b>'+(i+1)+". "+esc(name(g.a))+" to "+esc(name(g.b))+'</b><span class="pill '+cls+'">'+word+"</span></div>"+
+  h+='<div class="leg '+cls+'"><div class="legtop"><b><i class="n">'+(i+1)+"</i>"+esc(name(g.a))+" to "+esc(name(g.b))+'</b><span class="pill '+cls+'">'+word+"</span></div>"+
    "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+(g.v<num(S.boat.speed)?" at "+Math.round(g.v)+" kn":"")+"</span>"+
    (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s"+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
    (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.nm>1&&g.c.whi!=null?" The "+g.c.nm+" models put the wind between "+ws(g.c.wlo)+" and "+ws(g.c.whi)+".":"")+"</em>":"")+
@@ -820,7 +869,9 @@ function render(){
  /* verdict */
  var v=$("verdict");v.className=P.legs.length?(E.nodata&&lv===0?"":CLS[lv]):"";
  $("vHead").textContent=!P.legs.length?"Add a route to check it":E.nodata&&lv===0?"Forecast missing for part of this trip":["Within your limits","Marginal for this boat","Outside your limits"][lv];
- $("vStats").innerHTML=P.legs.length?kv("Day",dayLabel(S.trip.date))+kv("Leave",hm(P.start))+kv("Back",hm(P.end))+kv("Distance",r1(P.total)+" nm")+kv("Fuel",Math.round(E.need)+" / "+Math.round(E.fuel)+" L")+kv("Offshore",r1(off)+" nm"):"";
+ $("vStats").innerHTML=P.legs.length?kv("Distance",r1(P.total)+" nm")+kv("Fuel",Math.round(E.need)+" / "+Math.round(E.fuel)+" L")+kv("Offshore",r1(off)+" nm"):"";
+ $("vSub").textContent=P.legs.length?dayLabel(S.trip.date)+" · leave "+hm(P.start)+" · back "+hm(P.end):"";
+ var vi=!P.legs.length||(E.nodata&&lv===0)?3:lv;$("vIcon").innerHTML='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+['<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>','<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'][vi]+"</svg>";
  var lamp=$("status"),lc=!P.legs.length||(E.nodata&&lv===0)?"none":CLS[lv];lamp.className="lamp "+lc;lamp.textContent=!P.legs.length?"No route":lc==="none"?"No forecast":["Go","Marginal","No-go"][lv];
  if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
  if(E.nodata)why.push("The forecast does not cover every leg at this time. Pick a time inside the next week.");
@@ -872,11 +923,11 @@ function render(){
   "<p>Checked "+stamp(Date.now())+" on "+(mode==="live"?"the model forecast":"figures entered by hand")+". A planning aid, not a safety guarantee.</p>":"";
  serverPanels(P);
  /* summary, confidence, fixes, timeline, week */
- var fx=fixes(E);
+ var fx=CUR==="plan"?fixes(E):[];
  $("vSum").textContent=summary(E,fx);$("vConf").textContent=P.legs.length?confidence(E):"";
  $("fixes").innerHTML=fx.length?"<b>What would make this a go</b>"+fx.map(function(f){return '<button type="button" data-fix="'+esc(JSON.stringify(f.set))+'">'+esc(f.text)+"</button>"}).join(""):"";
- charts(E);week();
- astro(E);season();grid();drawRoute();underway();if(GO.on)goDraw();else drawMarks();save();
+ if(CUR==="weather"){charts(E);week();astro(E)}
+ if(CUR==="checks")season();if(CUR==="plan")grid();drawRoute();underway();if(GO.on)goDraw();else drawMarks();save();
 }
 function kv(a,b){return '<div class="tile"><span>'+a+"</span><b>"+b+"</b></div>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -939,6 +990,7 @@ var DATES=[["flares","Flares expire"],["epirb","EPIRB battery expires"],["lj","L
 $("dates").innerHTML=DATES.map(function(d){return '<div class="drow"><label>'+d[1]+'<input type="date" id="d_'+d[0]+'" data-k="dates.'+d[0]+'"></label><span class="pill none" id="ds_'+d[0]+'">Not set</span></div>'}).join("");
 var PRE=["Bungs in","Fuel checked, cap tight","Battery on, engine starts","Kill cord attached","Radio check done","Lifejackets out and sized for everyone","EPIRB and flares aboard","Anchor and line ready to run","Tie-downs off, trailer lights unplugged","Phone charged and in a dry bag","Shore contact has the trip plan","Forecast and warnings checked today"];
 /* inputs */
+var soonT=null,CUR="plan";
 document.querySelectorAll(".dirsel").forEach(function(s){s.innerHTML=DIRS.map(function(d){return "<option>"+d+"</option>"}).join("")});
 function path(k){var p=k.split("."),o=S;for(var i=0;i<p.length-1;i++)o=o[p[i]];return [o,p[p.length-1]]}
 document.querySelectorAll("[data-k]").forEach(function(el){
@@ -946,7 +998,8 @@ document.querySelectorAll("[data-k]").forEach(function(el){
  el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",function(){
   pk[0][pk[1]]=el.type==="checkbox"?el.checked:el.type==="number"?(el.value===""?0:parseFloat(el.value)):el.value;
   if(el.dataset.k.indexOf("cond.")===0)S.cond.edited=true;
-  render();
+  if(el.dataset.k.indexOf("gps.")===0){save();gpsChanged();return}
+  if(el.type==="number"||el.type==="text"){clearTimeout(soonT);soonT=setTimeout(render,160)}else render();
  });
 });
 function refill(){document.querySelectorAll("[data-k]").forEach(function(el){var pk=path(el.dataset.k);if(el.type!=="checkbox")el.value=el.dataset.blank&&!pk[0][pk[1]]?"":pk[0][pk[1]]})}
@@ -965,6 +1018,7 @@ function loadLive(force){
  var P=plan(S.trip.date,0),keys={};P.legs.forEach(function(g){var la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;keys[liveKey(la,lo)]=[la.toFixed(1),lo.toFixed(1)]});
  if(S.route.length>1)[S.route[0],S.route[S.route.length-1]].forEach(function(p){keys[liveKey(p.lat,p.lon)]=[p.lat.toFixed(1),p.lon.toFixed(1)]});
  var lite={},extra=0;store("-routes").forEach(function(r){var pts=r.route||[];for(var i=0;i<pts.length-1&&extra<12;i++){var la=(pts[i].lat+pts[i+1].lat)/2,lo=(pts[i].lon+pts[i+1].lon)/2,k=liveKey(la,lo);if(!keys[k]){keys[k]=[la.toFixed(1),lo.toFixed(1)];lite[k]=true;extra++}}});
+ if(force!==true&&!Object.keys(live).length){try{var sv0=JSON.parse(localStorage.getItem(KEY+"-fc")||"null");if(sv0&&sv0.live&&Date.now()-sv0.t<30*60e3){live=sv0.live;liveAt=sv0.t}}catch(e){}}
  var all=Object.keys(keys),need=all.filter(function(k){return !lite[k]}),todo=all.filter(function(k){return force===true||!live[k]});
  if(!all.length){mode="manual";render();return}
  if(todo.length)$("liveMsg").textContent="Loading forecast…";
@@ -1023,38 +1077,58 @@ function beep(){
  try{if(actx){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.5;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.7)}}catch(e){}
  try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}
 }
+var gpsT=null,lastUi=0;
+function gpsEvery(){var v=+(S.gps.every||10);return anchor?Math.min(v,5):v}
+function gpsErr(err){$("uwMsg").textContent=err.code===1?"Location is turned off for this page. Allow location for this site in your browser settings, then start tracking again.":"No position fix yet. A clear view of the sky helps."}
+function gpsStop(){if(watchId!==null&&watchId!==-1)navigator.geolocation.clearWatch(watchId);clearInterval(gpsT);gpsT=null}
+function gpsStart(){
+ gpsStop();var ev=gpsEvery();
+ if(ev<=1){watchId=navigator.geolocation.watchPosition(onFix,gpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:30000});return}
+ watchId=-1;var ask=function(){navigator.geolocation.getCurrentPosition(onFix,gpsErr,{enableHighAccuracy:true,maximumAge:ev*400,timeout:20000})};ask();gpsT=setInterval(ask,ev*1000);
+}
+function wake(){var want=watchId!==null&&(S.gps.wake||!!anchor);
+ try{if(want&&!lock&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l;l.addEventListener("release",function(){lock=null})},function(){});else if(!want&&lock){lock.release();lock=null}}catch(e){}}
+function gpsChanged(){if(watchId===null)return;gpsStart();wake()}
+document.addEventListener("visibilitychange",function(){if(!document.hidden){wake();if(watchId!==null)underway()}});
+function onFix(p){
+ var c=p.coords,t=Date.now(),f={lat:c.latitude,lon:c.longitude,acc:c.accuracy,sog:null,cog:null};
+ if(c.speed!=null&&c.speed>=0){f.sog=c.speed*1.94384;if(c.heading!=null&&!isNaN(c.heading))f.cog=c.heading}
+ else if(prevFix&&t-prevFix.t>4000){f.sog=dist(prevFix,f)/((t-prevFix.t)/3600e3);f.cog=bearing(prevFix,f)}
+ else if(pos){f.sog=pos.sog;f.cog=pos.cog}
+ if(f.cog===null&&prevFix&&dist(prevFix,f)>0.005)f.cog=bearing(prevFix,f);
+ if(!prevFix||t-prevFix.t>10000)prevFix={lat:f.lat,lon:f.lon,t:t};
+ pos=f;var last=trail[trail.length-1];
+ if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02){trail.push([Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t]);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}if(!document.hidden)drawTrail()}
+ anchorCheck();
+ /* redraw at most every two seconds, and not at all while the page is in the background */
+ if(!document.hidden&&t-lastUi>1900){lastUi=t;underway()}
+}
+function anchorCheck(){
+ var msg=$("anchorMsg");if(!anchor||!pos){msg.hidden=true;return}
+ var am=dist(pos,anchor)*1852;msg.hidden=false;
+ if((pos.acc||0)>anchor.r){msg.className="warn";msg.textContent="Anchor alarm paused. The position fix (±"+Math.round(pos.acc)+" m) is too loose for a "+anchor.r+" m radius."}
+ else if(am>anchor.r){msg.className="stop";msg.textContent="ANCHOR ALARM. You are "+Math.round(am)+" m from where you set it, outside the "+anchor.r+" m radius.";beep()}
+ else{msg.className="go";msg.textContent="Anchor holding. "+Math.round(am)+" m from where you set it, radius "+anchor.r+" m."}
+}
 function stopTrack(){
- if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;pos=null;prevFix=null;anchor=null;clearInterval(refreshT);
- try{if(lock)lock.release()}catch(e){}lock=null;
+ gpsStop();watchId=null;pos=null;prevFix=null;anchor=null;clearInterval(refreshT);wake();
  if(posLayer)posLayer.clearLayers();$("uw").hidden=true;$("uwTools").hidden=true;$("skipBtn").hidden=true;$("anchorMsg").hidden=true;
- $("trackBtn").textContent="Start tracking my position";$("anchorBtn").textContent="Set anchor alarm here";$("uwMsg").textContent="Tracking stopped. Your trail stays on the map until you clear it.";
+ $("trackBtn").textContent="Start tracking my position";$("anchorBtn").textContent="Set anchor alarm here";$("uwMsg").textContent="Tracking stopped. Your trail stays on the map until you clear it.";mayday();
 }
 $("trackBtn").onclick=function(){
  if(watchId!==null){stopTrack();return}
  if(!navigator.geolocation){$("uwMsg").textContent="This browser cannot share your position.";return}
- legIx=0;$("uwMsg").textContent="Waiting for a position fix…";this.textContent="Stop tracking";
- watchId=navigator.geolocation.watchPosition(function(p){
-  var c=p.coords,t=Date.now(),f={lat:c.latitude,lon:c.longitude,acc:c.accuracy,sog:null,cog:null};
-  if(c.speed!=null&&c.speed>=0){f.sog=c.speed*1.94384;if(c.heading!=null&&!isNaN(c.heading))f.cog=c.heading}
-  else if(prevFix&&t-prevFix.t>4000){f.sog=dist(prevFix,f)/((t-prevFix.t)/3600e3);f.cog=bearing(prevFix,f)}
-  else if(pos){f.sog=pos.sog;f.cog=pos.cog}
-  if(f.cog===null&&prevFix&&dist(prevFix,f)>0.005)f.cog=bearing(prevFix,f);
-  if(!prevFix||t-prevFix.t>10000)prevFix={lat:f.lat,lon:f.lon,t:t};
-  pos=f;var last=trail[trail.length-1];
-  if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02){trail.push([Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t]);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}drawTrail()}
-  underway()},
-  function(err){$("uwMsg").textContent=err.code===1?"Location is turned off for this page. Allow location for this site in your browser settings, then start tracking again.":"No position fix yet. A clear view of the sky helps."},
-  {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
- try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l},function(){})}catch(e){}
- refreshT=setInterval(function(){if(mode==="live")loadLive(true)},30*60e3);
+ legIx=0;lastUi=0;$("uwMsg").textContent="Waiting for a position fix…";this.textContent="Stop tracking";
+ gpsStart();wake();
+ refreshT=setInterval(function(){if(mode==="live"&&!document.hidden)loadLive(true)},30*60e3);
 };
 $("skipBtn").onclick=function(){legIx++;underway()};
 $("trailBtn").onclick=function(){trail=[];try{localStorage.removeItem(KEY+"-trail")}catch(e){}drawTrail()};
 $("anchorBtn").onclick=function(){
- if(anchor){anchor=null;this.textContent="Set anchor alarm here";$("anchorMsg").hidden=true;underway();return}
+ if(anchor){anchor=null;this.textContent="Set anchor alarm here";$("anchorMsg").hidden=true;gpsChanged();underway();return}
  if(!pos)return;
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}
- anchor={lat:pos.lat,lon:pos.lon,r:num($("u_rad").value)||50};this.textContent="Turn anchor alarm off";underway();
+ anchor={lat:pos.lat,lon:pos.lon,r:num($("u_rad").value)||50};this.textContent="Turn anchor alarm off";gpsChanged();underway();
 };
 function underway(){
  if(!pos||watchId===null)return;
@@ -1064,10 +1138,7 @@ function underway(){
   L.circle([pos.lat,pos.lon],{radius:Math.min(pos.acc||0,500),color:"#1f6feb",weight:1,fillOpacity:.12,interactive:false}).addTo(posLayer);
   L.circleMarker([pos.lat,pos.lon],{radius:7,color:"#ffffff",weight:2,fillColor:"#1f6feb",fillOpacity:1,interactive:false}).addTo(posLayer)}
  $("uw").hidden=false;$("uwTools").hidden=false;mayday();
- if(anchor){var am=dist(pos,anchor)*1852,msg=$("anchorMsg");msg.hidden=false;
-  if((pos.acc||0)>anchor.r){msg.className="warn";msg.textContent="Anchor alarm paused. The position fix (±"+Math.round(pos.acc)+" m) is too loose for a "+anchor.r+" m radius."}
-  else if(am>anchor.r){msg.className="stop";msg.textContent="ANCHOR ALARM. You are "+Math.round(am)+" m from where you set it, outside the "+anchor.r+" m radius.";beep()}
-  else{msg.className="go";msg.textContent="Anchor holding. "+Math.round(am)+" m from where you set it, radius "+anchor.r+" m."}}
+ anchorCheck();
  var here=kv("Your position",dmm(pos.lat,"N","S")+" "+dmm(pos.lon,"E","W"))+kv("Fix accuracy","±"+Math.round(pos.acc||0)+" m");
  here+=kv("Speed and course over ground",pos.sog===null?"–":r1(pos.sog)+" kn"+(pos.cog!==null&&pos.sog>0.3?" toward "+deg3(pos.cog):""));
  if(pos.sog!==null&&pos.cog!==null&&pos.sog>0.3&&pos.sog<3)here+=kv("At this drift, in 1 hour",dmm(pos.lat+pos.sog*Math.cos(pos.cog*RAD)/60,"N","S")+" "+dmm(pos.lon+pos.sog*Math.sin(pos.cog*RAD)/(60*Math.cos(pos.lat*RAD)),"E","W"));
@@ -1505,15 +1576,15 @@ drawLog();
 
 /* tabs */
 var TABS=["plan","weather","underway","checks","setup"];
-function showTab(){
- var t=(location.hash||"").slice(1);if(TABS.indexOf(t)<0)t="plan";
+function showTab(first){
+ var t=(location.hash||"").slice(1);if(TABS.indexOf(t)<0)t="plan";CUR=t;
  document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("off",p.dataset.panel.split(" ").indexOf(t)<0)});
  document.querySelectorAll("nav.tabs a").forEach(function(a){if(a.getAttribute("href")==="#"+t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- document.body.dataset.tab=t;if(map)map.invalidateSize();window.scrollTo(0,0);
+ document.body.dataset.tab=t;if(map)map.invalidateSize();window.scrollTo(0,0);if(first!==true)render();
 }
-window.addEventListener("hashchange",showTab);
+window.addEventListener("hashchange",function(){showTab()});
 var firstRun=false;try{firstRun=!localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"-setup")&&!/^#t=/.test(location.hash||"")}catch(e){}
-openShared();initMap();showTab();drawTrail();render();if(firstRun)suOpen();loadServer();
+openShared();initMap();showTab(true);drawTrail();render();if(firstRun)suOpen();loadServer();
 /* marks and "plan my day" lean on the Go map forecast, so fetch it quietly when there are marks */
 if(store("-marks").length&&!/claude/i.test(location.hostname))goLoad().then(function(){drawMarks()},function(){});
 try{if(localStorage.getItem(KEY+"-night")==="1")setNight(true)}catch(e){}
