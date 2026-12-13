@@ -179,6 +179,9 @@ footer{font-size:.8rem;color:var(--ink2);padding:0 4px}
 #night{min-height:0;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);border:0;color:var(--on-navy);display:flex;align-items:center;justify-content:center;box-shadow:none}
 #night[aria-pressed="true"]{background:var(--on-navy);color:var(--navy)}
 #logRow{padding:0 16px 16px}
+#vWarn{margin:0;padding:12px 16px;background:var(--stop-s);color:#fff;font-weight:600;line-height:1.35;border-top:1px solid rgba(255,255,255,.35)}
+.ow{display:flex;align-items:center;gap:2px;font:600 11px/1 var(--mono);color:#fff;background:#1f5fa8;border:1.5px solid #fff;border-radius:99px;padding:3px 6px 3px 4px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ow svg{width:11px;height:11px}
 #vSum{margin:0;padding:14px 16px;font-size:1.02rem;line-height:1.45;border-bottom:1px solid var(--line)}
 #vSum:empty{display:none}
 #vConf{padding:10px 16px 0}
@@ -268,6 +271,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <div data-panel="plan">
 <section id="verdict" aria-live="polite">
   <div class="vband"><small>Trip check</small><div id="vHead"></div></div>
+  <p id="vWarn" hidden></p>
   <p id="vSum"></p>
   <div id="vStats" class="kv three"></div>
   <p class="note" id="vConf"></p>
@@ -402,6 +406,11 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <button id="live" type="button">Load live forecast</button>
     <button id="manual" type="button" hidden>Use my own figures instead</button>
   </div>
+</section>
+<section id="obsSec" hidden>
+  <h2>Right now at the stations</h2>
+  <div id="obs" class="kv"></div>
+  <p class="note" id="obsNote"></p>
 </section>
 <section>
   <h2>Best time to leave</h2>
@@ -711,10 +720,14 @@ function evaluate(date,start){
  if(depth>0&&P.legs.length){var known=W&&W.tideMin!=null;uk=depth+(known?W.tideMin+num(S.boat.datum):0)-num(S.boat.draft);
   if(uk<0.3){dp=2;why.push("Depth: only "+r1(uk)+" m under the hull at the shallowest point"+(known?" at the lowest tide of the trip":""))}
   else if(uk<1){dp=1;why.push("Depth: "+r1(uk)+" m under the hull at the shallowest point"+(known?" at the lowest tide of the trip":""))}}
+ var wl=0,ol=0;
+ if(P.legs.length){var ww=warningsFor(date);if(ww.length){wl=2;why.unshift("BoM "+ww.map(function(w){return w.type+" for "+w.areas.join(" and ")}).join(", and ")+" on "+dayLabel(date))}
+  var ob=date===perth(0)&&start>nowMin()-60&&start<nowMin()+180?obsNear(S.route[0],12):null,fc=ob?condAt(S.route[0].lat,S.route[0].lon,nowMin(),date):null;
+  if(ob&&fc&&ob.wind-fc.wind>=5){ol=1;why.push("Right now "+tcase(ob.name)+" is reading "+ws(ob.wind)+", "+Math.round(ob.wind-fc.wind)+" kn above the forecast for this hour")}}
  var ld=0;if(P.legs.length&&num(S.boat.maxPax)>0&&num(S.trip.pax)>num(S.boat.maxPax)){ld=2;why.push("Load: "+S.trip.pax+" aboard and the boat is rated for "+S.boat.maxPax)}
  var age=mode==="live"&&liveAt?(Date.now()-liveAt)/3600e3:0,st=0;
  if(age>=6){st=1;why.push("Forecast is "+Math.round(age)+" hours old. Refresh it when you have signal")}
- return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st,ld),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
+ return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st,ld,wl,ol),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
 }
 
 function render(){
@@ -805,6 +818,7 @@ function render(){
   "<h2>Required safety gear</h2><p>"+items.filter(function(it){return it[3]}).map(function(it){return esc(it[1])}).join("; ")+".</p>"+
   "<h2>If we are overdue</h2><p>Not heard from by "+hm(P.end+60)+": call the skipper, then Water Police on 9442 8600. Emergency 000. Marine distress: VHF channel 16.</p>"+
   "<p>Checked "+stamp(Date.now())+" on "+(mode==="live"?"the model forecast":"figures entered by hand")+". A planning aid, not a safety guarantee.</p>":"";
+ serverPanels(P);
  /* summary, confidence, fixes, timeline, week */
  var fx=fixes(E);
  $("vSum").textContent=summary(E,fx);$("vConf").textContent=P.legs.length?confidence(E):"";
@@ -1330,6 +1344,35 @@ $("suNext").onclick=function(){
 };
 $("setupAgain").onclick=suOpen;
 
+/* server data: BoM station readings and marine wind warnings, only where the site is hosted with its /api functions */
+var OBS=null,WARN=null,obsLayer=null;
+function tcase(s){return String(s).toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase()}).replace(/\bNtc Aws\b/i,"").replace(/\bHsf\b/i,"").trim()}
+function obsAge(o){var t=Date.parse(o.time);return isFinite(t)?(Date.now()-t)/60e3:1e9}
+function obsNear(p,maxNm){if(!OBS||!p)return null;var best=null;OBS.stations.forEach(function(o){if(obsAge(o)>60)return;var d=dist(p,o);if(d<=maxNm&&(!best||d<best.d))best={d:d,name:o.name,wind:o.wind,gust:o.gust,dir:o.dir,deg:o.deg,time:o.time}});return best}
+function zones(){var pts=fullPath(),z=["Perth Local Waters","Perth Coast"];if(pts.some(function(p){return p.lat>-31.5}))z.push("Lancelin Coast");if(pts.some(function(p){return p.lat<-32.6}))z.push("Bunbury Geographe Coast");return z}
+function warningsFor(date){if(!WARN||!WARN.days)return [];var d=WARN.days.filter(function(x){return x.date===date})[0],z=zones();if(!d)return [];
+ return d.warnings.map(function(w){return {type:w.type,areas:w.areas.filter(function(a){return z.indexOf(a)>=0})}}).filter(function(w){return w.areas.length})}
+function serverPanels(P){
+ var vw=$("vWarn"),ww=P.legs.length?warningsFor(S.trip.date):[];vw.hidden=!ww.length;
+ if(ww.length)vw.textContent="Bureau of Meteorology "+ww.map(function(w){return w.type+" for "+w.areas.join(" and ")}).join(", and ")+" on "+dayLabel(S.trip.date)+". Issued "+(WARN.issued||"today")+".";
+ var sec=$("obsSec");sec.hidden=!OBS&&!WARN;if(sec.hidden)return;
+ var st=S.route[0]||{lat:-31.823,lon:115.733},list=OBS?OBS.stations.filter(function(o){return obsAge(o)<=90&&o.lon<115.8}).map(function(o){return {o:o,d:dist(st,o)}}).sort(function(p,q){return p.d-q.d}).slice(0,6):[];
+ $("obs").innerHTML=list.map(function(x){var o=x.o;return kv(esc(tcase(o.name))+", "+esc((o.time||"").slice(11,16)),esc(o.dir||"")+" "+ws(o.wind)+", gusts "+ws(o.gust))}).join("");
+ var note=[],near=obsNear(st,12),fc=near&&mode==="live"?condAt(st.lat,st.lon,nowMin(),perth(0)):null;
+ if(near&&fc){var df=Math.round(near.wind-fc.wind);note.push("The forecast for "+name(st)+" this hour is "+ws(fc.wind)+" and "+tcase(near.name)+" is reading "+ws(near.wind)+(Math.abs(df)<3?", so the forecast is tracking well.":df>0?", so it is blowing "+df+" kn harder than forecast.":", so it is "+(-df)+" kn lighter than forecast."))}
+ if(WARN)note.push(ww.length?"A marine wind warning covers this trip.":WARN.days.some(function(d){return d.date===S.trip.date})||S.trip.date<=addDays(perth(0),1)?"No Bureau marine wind warning for Perth waters on "+dayLabel(S.trip.date)+" (summary issued "+(WARN.issued||"today")+").":"The Bureau's warning summary only covers today and tomorrow, so "+dayLabel(S.trip.date)+" is not covered yet.");
+ note.push("Readings and warnings are from the Bureau of Meteorology.");$("obsNote").textContent=note.join(" ");
+ if(map){if(!obsLayer)obsLayer=L.layerGroup().addTo(map);obsLayer.clearLayers();
+  (OBS?OBS.stations:[]).forEach(function(o){if(obsAge(o)>90)return;L.marker([o.lat,o.lon],{keyboard:false,bubblingMouseEvents:false,icon:L.divIcon({className:"",iconSize:[44,20],iconAnchor:[22,10],html:'<span class="ow"><svg viewBox="-7 -7 14 14"><path d="M0,-6L3.6,4L0,1.8L-3.6,4Z" fill="#fff" transform="rotate('+Math.round(((o.deg||0)+180)%360)+')"/></svg>'+Math.round(uconv(o.wind))+"</span>"})}).addTo(obsLayer).bindTooltip(tcase(o.name)+": "+(o.dir||"")+" "+ws(o.wind)+", gusts "+ws(o.gust)+" at "+(o.time||"").slice(11,16))})}
+}
+function loadServer(){
+ if(!location.hostname||/claude/i.test(location.hostname))return;
+ var get=function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})};
+ get("api/obs").then(function(j){if(j&&j.stations){OBS=j;render()}},function(){});
+ get("api/warnings").then(function(j){if(j&&j.days){WARN=j;render()}},function(){});
+}
+setInterval(function(){if(document.visibilityState==="visible")loadServer()},10*60e3);
+
 /* night mode */
 function setNight(v){if(v)document.documentElement.setAttribute("data-night","");else document.documentElement.removeAttribute("data-night");$("night").setAttribute("aria-pressed",v?"true":"false");try{localStorage.setItem(KEY+"-night",v?"1":"0")}catch(e){}drawRoute()}
 $("night").onclick=function(){setNight(!document.documentElement.hasAttribute("data-night"))};
@@ -1418,7 +1461,7 @@ function showTab(){
 }
 window.addEventListener("hashchange",showTab);
 var firstRun=false;try{firstRun=!localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"-setup")&&!/^#t=/.test(location.hash||"")}catch(e){}
-openShared();initMap();showTab();drawTrail();render();if(firstRun)suOpen();
+openShared();initMap();showTab();drawTrail();render();if(firstRun)suOpen();loadServer();
 /* marks and "plan my day" lean on the Go map forecast, so fetch it quietly when there are marks */
 if(store("-marks").length&&!/claude/i.test(location.hostname))goLoad().then(function(){drawMarks()},function(){});
 try{if(localStorage.getItem(KEY+"-night")==="1")setNight(true)}catch(e){}

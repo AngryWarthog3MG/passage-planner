@@ -1,5 +1,5 @@
 /* Passage planner offline support */
-const VERSION = "pp-v4";
+const VERSION = "pp-v5";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"];
@@ -19,7 +19,8 @@ async function trim(cache) {
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET") return;
-  if (/open-meteo\.com/.test(url.hostname)) return;            // forecast: the page handles its own fallback
+  if (/open-meteo\.com/.test(url.hostname)) return;
+  if (url.origin === self.location.origin && url.pathname.indexOf("/api/") >= 0) return;   // live readings and warnings: never serve a saved copy            // forecast: the page handles its own fallback
   if (url.origin === self.location.origin) {                    // the app itself: newest first, saved copy if offline
     e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; })
       .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))));
