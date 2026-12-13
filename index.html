@@ -125,7 +125,7 @@ textarea{width:100%;max-width:100%;font:400 16px/1.45 var(--mono);background:var
 .gw{display:flex;flex-direction:column;align-items:center;font:600 10px/1 var(--mono);color:#0e2233;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .gw svg{width:14px;height:14px;display:block}
 .wp{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;font:600 13px var(--mono);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-#toast{font-size:.85rem;color:var(--stop);margin:0}
+#toast{font-size:.86rem;font-weight:500;color:var(--ink);background:var(--paper);border-radius:8px;padding:8px 10px;margin:0}
 #toast:empty{display:none}
 /* conditions */
 #condTag{font-size:.85rem;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:8px 10px;border-radius:8px;margin:0}
@@ -253,6 +253,56 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--pane
 nav.tabs>div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;text-decoration:none;color:var(--ink2);font:600 .68rem var(--display);letter-spacing:.09em;text-transform:uppercase;border-top:3px solid transparent;margin-top:-1px}
 nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
+/* v15 fit pass: tighter phone layout, softer cards, five tabs */
+[hidden]{display:none!important}
+body{background:var(--paper)}
+main{padding:12px 12px 8px;gap:12px}
+[data-panel]{gap:12px}
+section{border:0;border-radius:18px;padding:16px;gap:12px;box-shadow:0 0 0 1px rgba(14,34,51,.06),0 2px 8px rgba(14,34,51,.05)}
+:root[data-night] section{box-shadow:0 0 0 1px var(--line)}
+h2{font-size:.78rem}
+.note{font-size:.8rem;line-height:1.4}
+button{min-height:42px;border-radius:12px;padding:8px 14px;font-size:.92rem}
+.grid.two{grid-template-columns:1fr 1fr}
+label.check{font-size:.98rem;min-height:32px}
+#map{height:min(50vh,400px);min-height:280px;border-radius:14px}
+.tools{display:grid;grid-template-columns:auto auto 1fr;gap:8px}
+.tools #goBtn{background:var(--navy);color:var(--on-navy);border-color:var(--navy);font-weight:600}
+.tools #goBtn[aria-pressed="true"]{background:var(--route);border-color:var(--route);color:#fff}
+:root[data-night] .tools #goBtn{background:var(--ink);color:#000;border-color:var(--ink)}
+details.more{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}
+details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0 1px;font:600 .9rem var(--body);color:var(--ink)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin:0 4px 4px 0;flex:none}
+details.more[open]>summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}
+.morein{display:flex;flex-direction:column;gap:10px;padding:12px 0 2px}
+section>.note:last-child{margin-top:-2px}
+/* verdict */
+.vband{padding:16px 16px 14px}
+#vHead{font-size:1.6rem}
+#vSum{padding:12px 16px;font-size:.98rem}
+#vWhy{padding:12px 16px 14px 34px;font-size:.92rem}
+#logRow{padding:0 16px 14px}
+#logRow button{min-height:38px;font-size:.86rem;padding:6px 12px}
+#fixes button{font-size:.9rem}
+/* tiles */
+.tile{padding:9px 11px}
+.tile b{font-size:.9rem;line-height:1.3}
+.kv.one{grid-template-columns:1fr}
+.kv.one .tile{flex-direction:row;justify-content:space-between;align-items:baseline;gap:12px}
+.kv.one .tile b{text-align:right}
+.read{font-size:.86rem;min-height:2.5em}
+.leg{font-size:.9rem;padding:11px 12px}
+.leg b{font-size:1rem}
+.cell{height:28px}
+.grow{grid-template-columns:50px repeat(11,1fr)}
+/* app bar */
+header.bar{padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
+/* five tabs */
+nav.tabs>div{grid-template-columns:repeat(5,1fr)}
+nav.tabs a{padding:8px 2px 7px;font-size:.62rem;letter-spacing:.07em;gap:2px}
+nav.tabs a span{white-space:nowrap}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 /* night: red on black to protect night vision; status is carried by the words */
 :root[data-night]{color-scheme:dark;--paper:#000;--panel:#0b0101;--ink:#ff5546;--ink2:#b83a2e;--line:#3d0f0a;--navy:#000;--on-navy:#ff5546;--route:#ff5546;--water:#000;
   --go:#ff7466;--go-bg:#260806;--go-s:#3d0f0a;--warn:#ff7466;--warn-bg:#3d0f0a;--warn-s:#6b1810;--stop:#ffb0a8;--stop-bg:#7a1a12;--stop-s:#a8231b}
@@ -288,35 +338,8 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <div data-panel="plan underway">
 <section>
   <h2>Route</h2>
-  <p class="note">Tap the map to add waypoints. Drag a numbered point to move it. White dots are harbours and marks you can tap.</p>
-  <div class="row">
-    <select id="view" aria-label="Chart area">
-      <option value="metro">Hillarys to Rottnest</option>
-      <option value="north">Two Rocks to Hillarys</option>
-      <option value="south">Cockburn Sound and south</option>
-      <option value="all">Whole coast</option>
-    </select>
-    <button id="undo" type="button">Undo</button>
-    <button id="clear" type="button">Clear</button>
-    <button id="gpxIn" type="button">Import GPX</button>
-    <button id="gpxOut" type="button">Export GPX</button>
-    <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml,application/xml" hidden>
-  </div>
-  <div class="row">
-    <select id="routeSel" aria-label="Saved routes"></select>
-    <button id="routeSave" type="button">Save route</button>
-    <button id="routeDel" type="button">Delete</button>
-  </div>
-  <div class="row">
-    <input type="text" id="markName" placeholder="Name a fishing mark" aria-label="Name for a new fishing mark" style="flex:1 1 150px">
-    <button id="markAdd" type="button">Save last waypoint as a mark</button>
-  </div>
-  <div class="row" id="markRow" hidden>
-    <select id="markSel" aria-label="Fishing marks"></select>
-    <button id="markDel" type="button">Delete mark</button>
-  </div>
-  <div class="row"><button id="goBtn" type="button" aria-pressed="false">Show the Go map</button></div>
   <div id="map"></div>
+  <div class="tools"><button id="undo" type="button">Undo</button><button id="clear" type="button">Clear</button><button id="goBtn" type="button" aria-pressed="false">Show the Go map</button></div>
   <div id="goBox" hidden>
     <div class="grid">
       <label>Day<select id="goDay"></select></label>
@@ -330,7 +353,23 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
     <p class="note" id="goMsg"></p>
   </div>
   <p id="toast" role="status"></p>
-  <p class="note">The dashed line is roughly 4 nm from the mainland. Sea marks come from OpenSeaMap and are incomplete, and the map shows no depths. Check the route against a proper chart.</p>
+  <details class="more">
+    <summary>Saved routes, marks and files</summary>
+    <div class="morein">
+      <label>Map area<select id="view" aria-label="Chart area">
+      <option value="metro">Hillarys to Rottnest</option>
+      <option value="north">Two Rocks to Hillarys</option>
+      <option value="south">Cockburn Sound and south</option>
+      <option value="all">Whole coast</option>
+    </select></label>
+      <div class="row"><select id="routeSel" aria-label="Saved routes"></select><button id="routeSave" type="button">Save route</button><button id="routeDel" type="button">Delete</button></div>
+      <div class="row"><input type="text" id="markName" placeholder="Name a fishing mark" aria-label="Name for a new fishing mark" style="flex:1 1 150px"><button id="markAdd" type="button">Save as mark</button></div>
+      <div class="row" id="markRow" hidden><select id="markSel" aria-label="Fishing marks"></select><button id="markDel" type="button">Delete mark</button></div>
+      <div class="row"><button id="gpxIn" type="button">Import GPX</button><button id="gpxOut" type="button">Export GPX</button><input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml,application/xml" hidden></div>
+      <p class="note">A mark is saved at your last waypoint. Tap its star on the map to route to it.</p>
+    </div>
+  </details>
+  <p class="note">Tap the map to add waypoints and drag a number to move it. The dashed line is about 4 nm from the mainland. No depths are shown, so check a proper chart.</p>
 </section>
 </div>
 <div data-panel="underway" class="off">
@@ -362,21 +401,41 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
 <div data-panel="plan">
 <section>
   <h2>Trip</h2>
-  <div class="grid">
+  <div class="grid two">
     <label>Date<input type="date" id="t_date" data-k="trip.date"></label>
     <label>Depart<input type="time" id="t_time" data-k="trip.time"></label>
     <label>Hours at destination<input type="number" id="t_stop" data-k="trip.stopH" min="0" step="0.5" inputmode="decimal"></label>
-    <label>Nights away<input type="number" id="t_nights" data-k="trip.nights" data-blank="1" min="0" max="6" step="1" inputmode="numeric" placeholder="0"></label>
-    <label>Return leaves at<input type="time" id="t_ret_time" data-k="trip.retTime"></label>
     <label>People aboard<input type="number" id="t_pax" data-k="trip.pax" min="1" step="1" inputmode="numeric"></label>
-    <label>Shallowest charted depth on the route m<input type="number" id="t_depth" data-k="trip.depth" data-blank="1" min="0" step="0.1" inputmode="decimal" placeholder="optional"></label>
   </div>
-  <p class="note">Read the shallowest depth off a proper chart. The check adds the forecast tide and takes off your draft.</p>
   <label class="check"><input type="checkbox" id="t_ret" data-k="trip.ret"> Return the same way</label>
-  <label class="check"><input type="checkbox" id="t_crew" data-k="trip.crew"> Kids or first-timers aboard (tightens every limit by 20%)</label>
-  <label class="check"><input type="checkbox" id="t_slow" data-k="trip.slow"> Slow down on marginal and rough legs</label>
-  <p class="note">With one or more nights away, the return leaves at the time above on that later day and hours at destination is ignored.</p>
+  <label class="check"><input type="checkbox" id="t_crew" data-k="trip.crew"> Kids or first-timers aboard</label>
+  <label class="check"><input type="checkbox" id="t_slow" data-k="trip.slow"> Slow down on rough legs</label>
+  <details class="more">
+    <summary>Overnight trip and depth check</summary>
+    <div class="morein">
+      <div class="grid two">
+        <label>Nights away<input type="number" id="t_nights" data-k="trip.nights" data-blank="1" min="0" max="6" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Return leaves at<input type="time" id="t_ret_time" data-k="trip.retTime"></label>
+        <label>Shallowest depth m<input type="number" id="t_depth" data-k="trip.depth" data-blank="1" min="0" step="0.1" inputmode="decimal" placeholder="optional"></label>
+      </div>
+      <p class="note">With nights away, the return leaves at that time on the later day. For depth, read the shallowest point off a chart: the check adds the tide and takes off your draft. Kids aboard tightens every limit by 20%.</p>
+    </div>
+  </details>
 </section>
+<section>
+  <h2>Best time to leave</h2>
+  <p class="note" id="gridMsg"></p>
+  <div id="grid"></div>
+  <div class="key"><span><i style="background:var(--go)"></i>Within limits</span><span><i style="background:var(--warn)"></i>Marginal</span><span><i style="background:var(--stop)"></i>Outside limits</span><span><i style="background:var(--line)"></i>Past or no forecast</span></div>
+  
+</section>
+<section>
+  <h2>Leg by leg</h2>
+  <div id="ramp" class="kv one"></div>
+  <div id="legs"></div>
+</section>
+</div>
+<div data-panel="weather" class="off">
 <section>
   <h2>Conditions</h2>
   <p class="note" id="liveMsg">Check the <a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a> before you leave.</p>
@@ -418,13 +477,6 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <p class="note" id="obsNote"></p>
 </section>
 <section>
-  <h2>Best time to leave</h2>
-  <p class="note" id="gridMsg"></p>
-  <div id="grid"></div>
-  <div class="key"><span><i style="background:var(--go)"></i>Within limits</span><span><i style="background:var(--warn)"></i>Marginal</span><span><i style="background:var(--stop)"></i>Outside limits</span><span><i style="background:var(--line)"></i>Past or no forecast</span></div>
-  <p class="note">Each square runs the whole trip, both ways, leaving on that hour.</p>
-</section>
-<section>
   <h2>Wind and gusts</h2>
   <p class="read" id="tread"></p>
   <div id="tline" class="chart"></div>
@@ -434,7 +486,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <h2>Sea and swell</h2>
   <p class="read" id="sread"></p>
   <div id="sline" class="chart"></div>
-  <p class="note">Sea is the wind chop and swell is the long rolling wave, both in metres. Dashed lines are your marginal limits for each. Drag across either chart to read any time.</p>
+  <p class="note">Sea is the wind chop, swell the long rolling wave. Dashed lines are your marginal limits. Drag to read any time.</p>
 </section>
 <section>
   <h2>Tide, moon and light</h2>
@@ -446,11 +498,6 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   <h2>Your saved routes this week</h2>
   <p class="note" id="weekMsg"></p>
   <div id="week"></div>
-</section>
-<section>
-  <h2>Leg by leg</h2>
-  <div id="ramp" class="kv"></div>
-  <div id="legs"></div>
 </section>
 </div>
 <div data-panel="checks" class="off">
@@ -580,7 +627,7 @@ nav.tabs a[aria-current]{color:var(--route);border-top-color:var(--route)}
   </div>
 </div>
 <div id="card"></div>
-<nav class="tabs" aria-label="Sections"><div><a href="#plan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg>Plan</a><a href="#underway"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>Under way</a><a href="#checks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Checks</a><a href="#setup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18l-2.2 3.5H5.2zM12 3v11M12 4.5l6 8.5h-6M12 7l-4.5 6H12"/></svg>Boat</a></div></nav>
+<nav class="tabs" aria-label="Sections"><div><a href="#plan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18H14a3.2 3.2 0 0 0 0-6.4h-4a3.2 3.2 0 0 1 0-6.4h6.3"/></svg><span>Plan</span></a><a href="#weather"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h6"/></svg><span>Weather</span></a><a href="#underway"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg><span>Afloat</span></a><a href="#checks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Checks</span></a><a href="#setup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18l-2.2 3.5H5.2zM12 3v11M12 4.5l6 8.5h-6M12 7l-4.5 6H12"/></svg><span>Boat</span></a></div></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -1158,7 +1205,7 @@ function charts(E){
  var st=0;CH.rows.forEach(function(r){st=Math.max(st,r.c.sea,r.c.swell)});st=Math.max(st,num(S.lim.z1)*f,num(S.lim.s1)*f)*1.15;var sstep=st<=1.2?0.2:st<=3?0.5:1;st=Math.ceil(st/sstep)*sstep;CH.sy={top:st};
  sb.innerHTML=svgChart({H:160,top:st,step:sstep,label:"Sea and swell height through the day",an:"sea",bn:"swell",a:function(r){return r.c.sea},b:function(r){return r.c.swell},lines:[[num(S.lim.s1)*f,"la"],[num(S.lim.z1)*f,"lb"]]});
  var u=S.units==="kmh"?"km/h":S.units==="ms"?"m/s":"knots";
- $("tnote").textContent="In "+u+". Solid line is wind, dashed is gusts"+(spread?", and the shaded ribbon is the range across the weather models":"")+". Green, amber and red show your limits. Dark bars along the top are when you are under way, and arrows show where the wind is blowing to.";
+ $("tnote").textContent="In "+u+". Wind is solid, gusts dashed"+(spread?", and the ribbon is the range across the models":"")+". Colour bands are your limits, top bars are when you are under way, arrows show where the wind blows to. Drag to read any time.";
  scrub(Math.max(240,Math.min(1200,P.start)));
 }
 function scrub(min){
@@ -1306,7 +1353,7 @@ function astro(E){
   s+='<polyline class="tl" points="'+pts.map(function(p){return x(p[0])+","+y(p[1])}).join(" ")+'"/>';
   $("tide").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Tide height through the day">'+s+"</svg>";
  }else $("tide").innerHTML="";
- $("bite").textContent="Likely bite windows: "+bw.map(function(w){return hm(Math.max(0,w[0]))+" to "+hm(Math.min(1439,w[1]))+" ("+w[2]+")"}).join(", ")+". These are the usual rules of thumb, light changes and tide turns, not a forecast."+(pts.length>2?" Tide is a model estimate in metres above chart datum, shaded where a window falls. Check it against the tide tables.":" Load the live forecast for tide times.");
+ $("bite").textContent="Likely bite windows: "+bw.map(function(w){return hm(Math.max(0,w[0]))+" to "+hm(Math.min(1439,w[1]))+" ("+w[2]+")"}).join(", ")+". Rules of thumb only."+(pts.length>2?" Tide is a model estimate above chart datum. Check the tide tables.":"");
 }
 /* season summary from the trip log */
 function season(){
@@ -1448,7 +1495,7 @@ function addLog(dec){
  var cs=E.P.legs.map(function(g){return g.c}).filter(Boolean);
  tlog.unshift({t:Date.now(),date:S.trip.date,time:S.trip.time,route:routeNames(),verdict:E.nodata&&!E.lv?"No forecast":WORD[E.lv],why:E.why.join("; "),src:mode==="live"?"Live forecast":"Own figures",dec:dec,hours:r1(E.hours),
   maxWind:cs.length?Math.max.apply(null,cs.map(function(c){return c.wind})):null,maxSea:cs.length?Math.max.apply(null,cs.map(function(c){return c.sea})):null});
- if(tlog.length>100)tlog.pop();saveLog();drawLog();season();$("logMsg").textContent="Logged as "+dec.toLowerCase()+". See the Checks tab.";
+ if(tlog.length>100)tlog.pop();saveLog();drawLog();season();$("logMsg").textContent="Logged as "+dec.toLowerCase()+".";
 }
 $("logGo").onclick=function(){addLog("Going")};$("logNo").onclick=function(){addLog("Not going")};
 $("logClear").onclick=function(){tlog=[];try{localStorage.removeItem(KEY+"-log")}catch(e){}drawLog()};
@@ -1457,7 +1504,7 @@ $("logCsv").onclick=function(){var q=function(s){return '"'+String(s==null?"":s)
 drawLog();
 
 /* tabs */
-var TABS=["plan","underway","checks","setup"];
+var TABS=["plan","weather","underway","checks","setup"];
 function showTab(){
  var t=(location.hash||"").slice(1);if(TABS.indexOf(t)<0)t="plan";
  document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("off",p.dataset.panel.split(" ").indexOf(t)<0)});
