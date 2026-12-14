@@ -507,6 +507,8 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 .pp-app .pnr{background:var(--pp-panel);border-color:var(--pp-route);box-shadow:none}
 .pp-app path.pp-route{stroke:var(--pp-route)}.pp-app path.pp-route-halo{stroke:var(--pp-route-halo)}
 .pp-app path.pp-l4{stroke:var(--pp-muted)}
+.pp-app path.pp-route-land{stroke:var(--pp-no-go)}
+:root[data-pp-theme="night"] .pp-app path.pp-route-land{stroke:#E56868}
 .pp-app path.pp-place{stroke:var(--pp-text);fill:var(--pp-panel)}
 .pp-app path.pp-pos{stroke:var(--pp-route-halo);fill:var(--pp-accent)}.pp-app path.pp-acc{stroke:var(--pp-accent);fill:var(--pp-accent)}
 .pp-app path.pp-trail{stroke:var(--pp-accent)}.pp-app path.pp-replay{stroke:var(--pp-route-halo);fill:var(--pp-text)}
@@ -1027,6 +1029,44 @@ function r1(v){return Math.round(v*10)/10}
 /* wind speeds are held in knots and shown in the unit chosen on the Boat tab */
 function ws(v){return S.units==="kmh"?Math.round(v*1.852)+" km/h":S.units==="ms"?r1(v*0.5144)+" m/s":Math.round(v)+" kn"}
 
+/* terrain: is there land under a leg, and is a point enclosed water? Heights come from Open-Meteo's elevation service (a 90 m terrain model), so this is a cross-check, not a chart. */
+var TERR={v:1,legs:{},sh:{}},terrBusy=false,terrTry=0,LANDM=2;
+try{var tv0=JSON.parse(localStorage.getItem(KEY+"-terrain")||"null");if(tv0&&tv0.v===1&&tv0.legs&&tv0.sh)TERR=tv0}catch(e){}
+function tLegKey(a,b){var p=a.lat.toFixed(4)+","+a.lon.toFixed(4),q=b.lat.toFixed(4)+","+b.lon.toFixed(4);return p<q?p+"|"+q:q+"|"+p}
+function tPtKey(lat,lon){return lat.toFixed(3)+","+lon.toFixed(3)}
+function tDest(lat,lon,brg,km){var d=km/111.32;return [lat+d*Math.cos(brg*RAD),lon+d*Math.sin(brg*RAD)/Math.cos(lat*RAD)]}
+function tLegSamples(a,b){var km=dist(a,b)*1.852,n=Math.min(60,Math.floor(km/0.2)),out=[];if(n<1)return {pts:out,step:0};var step=km/(n+1);
+ for(var i=1;i<=n;i++){var d=i*step;if(d<0.15||km-d<0.15)continue;out.push([a.lat+(b.lat-a.lat)*d/km,a.lon+(b.lon-a.lon)*d/km])}return {pts:out,step:step}}
+function landOn(a,b){var t=TERR.legs[tLegKey(a,b)];return t&&t.land?t:null}
+function terrainLoad(){
+ if(terrBusy||Date.now()-terrTry<60e3||S.route.length<2||(typeof navigator!=="undefined"&&navigator.onLine===false))return;
+ var jobs=[],pts=[],seen={},want=[];
+ for(var i=0;i<S.route.length-1&&pts.length<1200;i++){var a=S.route[i],b=S.route[i+1],k=tLegKey(a,b);want.push([(a.lat+b.lat)/2,(a.lon+b.lon)/2]);
+  if(!TERR.legs[k]&&!seen[k]){seen[k]=1;var sm=tLegSamples(a,b);jobs.push({t:"leg",k:k,at:pts.length,n:sm.pts.length,step:sm.step});pts=pts.concat(sm.pts)}}
+ S.route.forEach(function(p){want.push([p.lat,p.lon])});
+ want.forEach(function(p){var k=tPtKey(p[0],p[1]);if(TERR.sh[k]||seen[k]||pts.length>=1200)return;seen[k]=1;jobs.push({t:"sh",k:k,at:pts.length});
+  for(var bb=0;bb<12;bb++)for(var j=1;j<=15;j++)pts.push(tDest(p[0],p[1],bb*30,j*0.4))});
+ if(!jobs.length)return;
+ terrBusy=true;terrTry=Date.now();var reqs=[];
+ for(var q=0;q<pts.length;q+=100){(function(sl){reqs.push(sl.length?getJ("https://api.open-meteo.com/v1/elevation?latitude="+sl.map(function(p){return p[0].toFixed(4)}).join(",")+"&longitude="+sl.map(function(p){return p[1].toFixed(4)}).join(",")).then(function(r){if(!r||!r.elevation||r.elevation.length!==sl.length)throw new Error("elevation");return r.elevation}):[])})(pts.slice(q,q+100))}
+ Promise.all(reqs).then(function(parts){var el=[].concat.apply([],parts),isLand=function(v){return v!=null&&v>=LANDM};
+  jobs.forEach(function(jb){
+   if(jb.t==="leg"){var hit=0,mx=0,need2=jb.step<=0.3;for(var i=0;i<jb.n;i++){var v=el[jb.at+i];if(v!=null)mx=Math.max(mx,v);if(isLand(v)&&(!need2||(i>0&&isLand(el[jb.at+i-1]))||(i<jb.n-1&&isLand(el[jb.at+i+1]))))hit++}
+    TERR.legs[jb.k]={land:hit>0?1:0,km:Math.round(hit*jb.step*10)/10,max:Math.round(mx)}}
+   else{var f=[],enc=1;for(var bb=0;bb<12;bb++){var fd=null;for(var j=0;j<15;j++){if(isLand(el[jb.at+bb*15+j])){fd=Math.round((j+1)*4)/10;break}}f.push(fd);if(fd===null)enc=0}
+    TERR.sh[jb.k]={e:enc,f:f}}});
+  var lk=Object.keys(TERR.legs),sk=Object.keys(TERR.sh);if(lk.length>300)lk.slice(0,lk.length-300).forEach(function(k){delete TERR.legs[k]});if(sk.length>300)sk.slice(0,sk.length-300).forEach(function(k){delete TERR.sh[k]});
+  try{localStorage.setItem(KEY+"-terrain",JSON.stringify(TERR))}catch(e){}
+  terrBusy=false;terrTry=0;render();drawRoute();
+ }).catch(function(){terrBusy=false});
+}
+/* enclosed water (land within 6 km in every direction): no ocean swell, chop capped by the open water upwind, wind taken midway between the over-sea and over-land forecast. Only ever lowers the numbers. */
+function shel(c,lat,lon,lw,lg){var t=TERR.sh[tPtKey(lat,lon)];if(!t||!t.e||c.wind==null)return c;
+ var F=Math.max.apply(null,t.f);if(c.deg!=null){var bi=Math.round(c.deg/30)%12;F=Math.max(t.f[(bi+11)%12],t.f[bi],t.f[(bi+1)%12])}
+ var hs=1.6e-3*c.wind*0.5144*Math.sqrt(F*1000/9.81),k=lw!=null&&lw<c.wind&&c.wind>0?(c.wind+lw)/2/c.wind:1,kg=lg!=null&&c.gust!=null&&lg<c.gust&&c.gust>0?(c.gust+lg)/2/c.gust:1;
+ c.sea=Math.min(c.sea,Math.round(hs*100)/100);c.swell=0;c.per=0;c.wind*=k;if(c.wlo!=null)c.wlo*=k;if(c.whi!=null)c.whi*=k;if(c.gust!=null)c.gust*=kg;if(c.ghi!=null)c.ghi*=kg;
+ c.shel={f:F,w:k<1};c.src+=", adjusted for sheltered water";return c}
+
 /* conditions */
 function liveKey(lat,lon){return lat.toFixed(1)+","+lon.toFixed(1)}
 function condAt(lat,lon,min,date){
@@ -1036,7 +1076,7 @@ function condAt(lat,lon,min,date){
   if(i<0||L.wind[i]==null)return null;
   var j=i+1<L.time.length&&L.wind[i+1]!=null?i+1:i,n=fr>=0.5?j:i;
   var lp=function(a){if(!a||a[i]==null)return null;return a[j]==null?a[i]:a[i]+(a[j]-a[i])*fr},x=function(a){return a&&a[n]!=null?a[n]:null};
-  return {wind:lp(L.wind),gust:lp(L.gust),deg:L.dir[n],sea:lp(L.sea)||0,swell:lp(L.swell)||0,per:x(L.per)||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),wlo:lp(L.wlo),whi:lp(L.whi),ghi:lp(L.ghi),nm:L.nm||1,sdir:x(L.sdir),src:(L.nm>1?"Median of "+L.nm+" models":"Model")+" at "+hm(min)};
+  return shel({wind:lp(L.wind),gust:lp(L.gust),deg:L.dir[n],sea:lp(L.sea)||0,swell:lp(L.swell)||0,per:x(L.per)||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),wlo:lp(L.wlo),whi:lp(L.whi),ghi:lp(L.ghi),nm:L.nm||1,sdir:x(L.sdir),src:(L.nm>1?"Median of "+L.nm+" models":"Model")+" at "+hm(min)},lat,lon,lp(L.lw),lp(L.lg));
  }
  var after=(min%1440)>=toMin(S.cond.change),c=after?S.cond.pm:S.cond.am;
  return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
@@ -1115,10 +1155,11 @@ function evaluate(date,start){
  if(P.legs.length){var ww=warningsFor(date);if(ww.length){wl=2;why.unshift("BoM "+ww.map(function(w){return w.type+" for "+w.areas.join(" and ")}).join(", and ")+" on "+dayLabel(date))}
   var ob=date===perth(0)&&start>nowMin()-60&&start<nowMin()+180?obsNear(S.route[0],12):null,fc=ob?condAt(S.route[0].lat,S.route[0].lon,nowMin(),date):null;
   if(ob&&fc&&ob.wind-fc.wind>=5){ol=1;why.push("Right now "+tcase(ob.name)+" is reading "+ws(ob.wind)+", "+Math.round(ob.wind-fc.wind)+" kn above the forecast for this hour")}}
+ var xl=0;for(var xi=0;xi<S.route.length-1;xi++){var xt=landOn(S.route[xi],S.route[xi+1]);if(xt){xl=2;why.unshift("Leg "+(xi+1)+" crosses land for about "+xt.km+" km (ground up to "+xt.max+" m). Add waypoints so the line stays on the water. Distance, time and fuel are wrong until you do")}}
  var ld=0;if(P.legs.length&&num(S.boat.maxPax)>0&&num(S.trip.pax)>num(S.boat.maxPax)){ld=2;why.push("Load: "+S.trip.pax+" aboard and the boat is rated for "+S.boat.maxPax)}
  var age=mode==="live"&&liveAt?(Date.now()-liveAt)/3600e3:0,st=0;
  if(age>=6){st=1;why.push("Forecast is "+Math.round(age)+" hours old. Refresh it when you have signal")}
- return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st,ld,wl,ol),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
+ return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st,ld,wl,ol,xl),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
 }
 
 function render(){
@@ -1129,9 +1170,9 @@ function render(){
   var cls=g.r?CLS[g.r.lv]:"none",word=g.r?WORD[g.r.lv]:"No forecast";
   h+='<div class="leg '+cls+'"><div class="legtop"><b><i class="n">'+(i+1)+"</i>"+esc(name(g.a))+" to "+esc(name(g.b))+'</b><span class="pill '+cls+'">'+word+"</span></div>"+
    "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+(g.v<num(S.boat.speed)?" at "+Math.round(g.v)+" kn":"")+"</span>"+
-   (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s"+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
+   (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · "+(g.c.shel?"no ocean swell":"swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s")+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
    (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.nm>1&&g.c.whi!=null?" The "+g.c.nm+" models put the wind between "+ws(g.c.wlo)+" and "+ws(g.c.whi)+".":"")+"</em>":"")+
-   "<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
+   (landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
  });
  $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
  $("fuelBar").style.width=Math.min(100,E.fuel?E.need/E.fuel*100:100)+"%";$("fuelBar").style.background="var(--"+CLS[E.fl]+")";
@@ -1217,6 +1258,7 @@ function render(){
  $("vSum").textContent=summary(E,fx);$("vConf").textContent=P.legs.length?confidence(E):"";
  $("fixes").innerHTML=fx.length?"<b>What would make this a go</b>"+fx.map(function(f){return '<button type="button" data-fix="'+esc(JSON.stringify(f.set))+'">'+esc(f.text)+"</button>"}).join(""):"";
  if(CUR==="weather"){charts(E);week();astro(E)}
+ terrainLoad();
  if(CUR==="checks")season();if(CUR==="plan")grid();drawRoute();underway();if(GO.on)goDraw();else drawMarks();save();
 }
 function kv(a,b){return '<div class="tile"><span>'+a+"</span><b>"+b+"</b></div>"}
@@ -1264,7 +1306,7 @@ function initMap(){
 function drawRoute(){
  if(!map)return;routeLayer.clearLayers();
  var col=getComputedStyle(document.documentElement).getPropertyValue("--route").trim()||"#b4127a";
- if(S.route.length>1){var rll=S.route.map(function(p){return [p.lat,p.lon]});L.polyline(rll,{className:"pp-route-halo",color:"#ffffff",weight:7,interactive:false}).addTo(routeLayer);L.polyline(rll,{className:"pp-route",color:col,weight:4,interactive:false}).addTo(routeLayer)}
+ if(S.route.length>1){var rll=S.route.map(function(p){return [p.lat,p.lon]});L.polyline(rll,{className:"pp-route-halo",color:"#ffffff",weight:7,interactive:false}).addTo(routeLayer);L.polyline(rll,{className:"pp-route",color:col,weight:4,interactive:false}).addTo(routeLayer);for(var li=0;li<S.route.length-1;li++)if(landOn(S.route[li],S.route[li+1]))L.polyline([rll[li],rll[li+1]],{className:"pp-route-land",color:"#AD241D",weight:5,dashArray:"2 9",lineCap:"round",interactive:false}).addTo(routeLayer)}
  if(pnr)L.marker([pnr.lat,pnr.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:'<span class="pnr"></span>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(routeLayer);
  S.route.forEach(function(p,i){
   var m=L.marker([p.lat,p.lon],{draggable:true,keyboard:false,title:name(p),icon:L.divIcon({className:"",html:'<span class="wpw"><span class="wp">'+(i+1)+"</span></span>",iconSize:[44,44],iconAnchor:[22,22]})}).addTo(routeLayer);
@@ -1320,13 +1362,14 @@ function loadLive(force){
    lite[k]?null:getJ(F+"&hourly=weather_code,visibility,precipitation_probability,uv_index,temperature_2m").catch(function(){return null}),
    lite[k]?null:getJ(M+"&hourly=sea_level_height_msl").catch(function(){return null}),
    lite[k]?null:getJ(M+"&hourly=swell_wave_direction").catch(function(){return null}),
+   lite[k]?null:getJ(F0+"&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=kn").catch(function(){return null}),
    Promise.all(lite[k]?[]:MODELS.map(function(md){return getJ(F+"&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=kn&models="+md[0]).then(function(r){return {n:md[1],h:r.hourly}}).catch(function(){return null})}))
   ]).then(function(a){var w=a[0].hourly,m=a[1].hourly,x=a[2]&&a[2].hourly,td=a[3]&&a[3].hourly,sd=a[4]&&a[4].hourly;
    var al=function(src,arr){if(!src||!arr)return null;return w.time.map(function(t){var i=src.time.indexOf(t);return i<0?null:arr[i]})};
    fresh[k]={time:w.time,wind:w.wind_speed_10m,gust:w.wind_gusts_10m,dir:w.wind_direction_10m,sea:al(m,m.wind_wave_height)||[],swell:al(m,m.swell_wave_height)||[],per:al(m,m.swell_wave_period)||[],
-    code:al(x,x&&x.weather_code),vis:al(x,x&&x.visibility),pop:al(x,x&&x.precipitation_probability),uv:al(x,x&&x.uv_index),temp:al(x,x&&x.temperature_2m),tide:al(td,td&&td.sea_level_height_msl),sdir:al(sd,sd&&sd.swell_wave_direction)};
+    code:al(x,x&&x.weather_code),vis:al(x,x&&x.visibility),pop:al(x,x&&x.precipitation_probability),uv:al(x,x&&x.uv_index),temp:al(x,x&&x.temperature_2m),tide:al(td,td&&td.sea_level_height_msl),sdir:al(sd,sd&&sd.swell_wave_direction),lw:al(a[5]&&a[5].hourly,a[5]&&a[5].hourly&&a[5].hourly.wind_speed_10m),lg:al(a[5]&&a[5].hourly,a[5]&&a[5].hourly&&a[5].hourly.wind_gusts_10m)};
    /* consensus: the median across the named models that returned data for this spot */
-   var has=function(v){return v!=null},ms=(a[5]||[]).filter(function(mm){return mm&&mm.h&&mm.h.wind_speed_10m&&mm.h.wind_speed_10m.some(has)}).map(function(mm){return {n:mm.n,w:al(mm.h,mm.h.wind_speed_10m),g:al(mm.h,mm.h.wind_gusts_10m)||[]}});
+   var has=function(v){return v!=null},ms=(a[6]||[]).filter(function(mm){return mm&&mm.h&&mm.h.wind_speed_10m&&mm.h.wind_speed_10m.some(has)}).map(function(mm){return {n:mm.n,w:al(mm.h,mm.h.wind_speed_10m),g:al(mm.h,mm.h.wind_gusts_10m)||[]}});
    var rec=fresh[k];rec.names=ms.map(function(mm){return mm.n});rec.nm=1;
    if(ms.length>=2){var med=function(vs){vs=vs.slice().sort(function(p,q){return p-q});var m=vs.length>>1;return vs.length%2?vs[m]:(vs[m-1]+vs[m])/2},W=[],G=[];rec.wlo=[];rec.whi=[];rec.ghi=[];
     w.time.forEach(function(_,i){var a1=ms.map(function(mm){return mm.w[i]}).filter(has),g1=ms.map(function(mm){return mm.g[i]}).filter(has);
