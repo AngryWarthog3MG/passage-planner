@@ -951,7 +951,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
       <label>Rego or call sign<input type="text" id="b_rego" data-k="boat.rego" placeholder="optional"></label>
       <label>Show wind speed in<select id="b_units" data-k="units"><option value="kn">Knots</option><option value="kmh">km/h</option><option value="ms">m/s</option></select></label>
     </div>
-    <details class="help"><summary>How this works</summary><p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p></details>
+    <details class="help"><summary>How this works</summary><p class="note">The 95 L tank is the published figure for the 520 Ocean Spirit, and 5.5 m is its overall length. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p></details>
   </div>
 </section>
 <section>
@@ -973,7 +973,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
       <label>Short swell under s<input type="number" id="l_p" data-k="lim.p" inputmode="decimal"></label>
     </div>
     <div class="row"><button id="suggest" type="button">Suggest limits for this hull length</button></div>
-    <details class="help"><summary>How this works</summary><p class="note">These are rule-of-thumb starting points for a 5 m class aluminium boat, not official figures. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p></details>
+    <details class="help"><summary>How this works</summary><p class="note">These are rule-of-thumb starting points scaled to the hull length on this tab, not official figures. Length moves them only a little: skipper, load and hull shape matter more. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p></details>
   </div>
 </section>
 <section>
@@ -1039,15 +1039,15 @@ function perth(off){return new Date(Date.now()+8*3600e3+(off||0)*864e5).toISOStr
 function addDays(d,n){return new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10)}
 function dayLabel(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",timeZone:"UTC"})}
 var S={
- boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:"",air:0},
- lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8,rw1:15,rw2:22,rg1:22,rg2:30},
+ boat:{name:"Quintrex Ocean Spirit 520",len:5.5,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:"",air:0},
+ lim:{w1:12,w2:20,g1:18,g2:29,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8,rw1:15,rw2:22,rg1:22,rg2:31},
  trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false,slow:true,nights:0,retTime:"09:00"},
  gps:{every:"10",wake:false},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
  route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
  gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},legx:{},units:"kn",view:"metro"
 };
-try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre","gps"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.legx)S.legx=saved.legx;if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre","gps"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.legx)S.legx=saved.legx;if(num(S.boat.len)===5.33){S.boat.len=5.5;if(num(S.lim.g2)===28)S.lim.g2=29}if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var mode="manual",live={},liveAt=0;
 
@@ -1416,7 +1416,7 @@ document.querySelectorAll("[data-k]").forEach(function(el){
 function refill(){document.querySelectorAll("[data-k]").forEach(function(el){var pk=path(el.dataset.k);if(el.type!=="checkbox")el.value=el.dataset.blank&&!pk[0][pk[1]]?"":pk[0][pk[1]]})}
 $("gear").addEventListener("change",function(e){var g=e.target.dataset.g;if(g){S.gear[g]=e.target.checked;render()}});
 $("suggest").onclick=function(){var f=Math.pow(Math.max(0.7,Math.min(1.6,num(S.boat.len)/5.33)),0.6),q=function(v,s){return Math.round(v*f/s)*s};
- Object.assign(S.lim,{w1:q(12,1),w2:q(20,1),g1:q(18,1),g2:q(28,1),s1:r1(q(0.5,0.1)),s2:r1(q(1.0,0.1)),z1:r1(q(1.5,0.1)),z2:r1(q(2.5,0.1)),p:8});
+ Object.assign(S.lim,{w1:q(12,1),w2:q(20,1),g1:q(18,1),g2:q(28,1),s1:r1(q(0.5,0.1)),s2:r1(q(1.0,0.1)),z1:r1(q(1.5,0.1)),z2:r1(q(2.5,0.1)),p:8,rw1:q(15,1),rw2:q(22,1),rg1:q(22,1),rg2:q(30,1)});
  refill();render()};
 $("share").onclick=function(){var t=$("plan").value;if(!t){$("copyMsg").textContent="Add a route first.";return}
  if(navigator.share){navigator.share({text:t}).catch(function(){})}else{location.href="sms:?&body="+encodeURIComponent(t)}};
@@ -1971,7 +1971,7 @@ $("suNext").onclick=function(){
  if(su<2){su++;suShow();return}
  S.boat.name=$("s_name").value.trim()||S.boat.name;["len","speed","burn","fuel"].forEach(function(k){var v=parseFloat($("s_"+k).value);if(isFinite(v)&&v>0)S.boat[k]=v});
  var f=Math.pow(Math.max(0.7,Math.min(1.6,num(S.boat.len)/5.33)),0.6)*parseFloat($("s_comfort").value),q=function(v,s){return Math.round(v*f/s)*s};
- Object.assign(S.lim,{w1:q(12,1),w2:q(20,1),g1:q(18,1),g2:q(28,1),s1:r1(q(0.5,0.1)),s2:r1(q(1.0,0.1)),z1:r1(q(1.5,0.1)),z2:r1(q(2.5,0.1)),p:8});
+ Object.assign(S.lim,{w1:q(12,1),w2:q(20,1),g1:q(18,1),g2:q(28,1),s1:r1(q(0.5,0.1)),s2:r1(q(1.0,0.1)),z1:r1(q(1.5,0.1)),z2:r1(q(2.5,0.1)),p:8,rw1:q(15,1),rw2:q(22,1),rg1:q(22,1),rg2:q(30,1)});
  var hp=PLACES.filter(function(p){return p.n===$("s_home").value})[0];if(hp){var dest=S.route.length>1&&S.route[S.route.length-1].n!==hp.n?S.route.slice(1):[{lat:hp.lat-0.06,lon:hp.lon-0.09}];S.route=[{lat:hp.lat,lon:hp.lon,n:hp.n}].concat(dest);if(map)map.fitBounds(S.route.map(function(p){return [p.lat,p.lon]}),{padding:[40,40],maxZoom:12})}
  suClose();refill();changed();
 };
