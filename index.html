@@ -692,6 +692,11 @@ body.pp-app[data-tab="underway"] [data-panel="plan underway"]{display:none}
 
 .pp-app a.btnlink{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 12px;border:1px solid var(--pp-control-border);border-radius:8px;background:var(--pp-panel);color:var(--pp-text);font:600 16px/1.2 var(--pp-font);text-decoration:none}
 .pp-app #chartBox{display:grid;gap:8px}
+
+.pp-app #chartList{display:grid;gap:8px}
+.pp-app .chartrow{display:grid;gap:4px}
+.pp-app .chartrow a.btnlink{justify-content:flex-start;text-align:left}
+.pp-app .chartrow a:not(.btnlink){font:400 14px/20px var(--pp-font)}
 </style>
 </head>
 <body class="pp-app">
@@ -734,7 +739,9 @@ body.pp-app[data-tab="underway"] [data-panel="plan underway"]{display:none}
   <p id="toast" role="status"></p>
   <div id="chartBox">
     <p class="note" id="chartMsg"></p>
+    <div id="chartList"></div>
     <div class="row"><a class="btnlink" href="https://dot-wa.maps.arcgis.com/apps/webappviewer/index.html?id=73c83e87bc1445b4ae147bddfe142eb6" target="_blank" rel="noopener">Open the official charts</a><a class="btnlink" id="chartNtm" href="https://transport.wa.gov.au/marine/charts-warnings-current-conditions/temporary-notices-mariners/perth" target="_blank" rel="noopener">Notices to mariners</a></div>
+    <p class="note" id="chartCredit">Charts and notices are &copy; State of Western Australia, acting through the Department of Transport and Major Infrastructure, and open unaltered from the department. They come with no warranty as to availability, accuracy or reliability: read the <a href="https://transport.wa.gov.au/marine/charts-warnings-current-conditions/coastal-data-charts/disclaimer-copyright" target="_blank" rel="noopener">department's disclaimer</a> and check the notices to mariners for corrections since the edition date.</p>
   </div>
   <details class="more">
     <summary>Saved routes, marks and files</summary>
@@ -1272,8 +1279,20 @@ function today(E,reqT,reqN){var box=$("today"),P=E.P,on=P.legs.length>0&&S.trip.
 }
 function rampKey(){var p=S.route[0];if(!p)return null;var best=null;Object.keys(S.ramps).forEach(function(k){var q=k.split(","),d=dist(p,{lat:+q[0],lon:+q[1]});if(d<0.3&&(!best||d<best.d))best={k:k,d:d}});return best?best.k:p.lat.toFixed(3)+","+p.lon.toFixed(3)}
 function rampFill(){var el=$("rampNote"),k=rampKey();if(document.activeElement===el)return;el.disabled=!k;el.value=k&&S.ramps[k]?S.ramps[k]:""}
+/* the department's own chart index: which charts cover a spot, their edition and the link to each PDF. Refreshed weekly, kept for offline. */
+var CHARTS=null;try{var ch0=JSON.parse(localStorage.getItem(KEY+"-charts")||"null");if(ch0&&ch0.rows)CHARTS=ch0}catch(e){}
+function chartsLoad(){if(CHARTS&&Date.now()-CHARTS.t<7*864e5)return;if(chartsLoad.busy||(typeof navigator!=="undefined"&&navigator.onLine===false))return;chartsLoad.busy=true;
+ rawJ("https://services6.arcgis.com/67Ks15nDmWoIbK8b/arcgis/rest/services/Map/FeatureServer/0/query?where=1%3D1&outFields=CHARTNAME,CHARTNUMBER,EDITIONDATE,LINKURL,LINKNTM&returnGeometry=true&outSR=4326&geometryPrecision=3&f=json&geometry=115.2,-32.8,116.0,-31.3&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects").then(function(q){
+  var rows=(q.features||[]).map(function(f){var a=f.attributes,g=f.geometry&&f.geometry.rings&&f.geometry.rings[0];if(!g||!a||!/^https:\/\//.test(a.LINKURL||""))return null;var xs=g.map(function(v){return v[0]}),ys=g.map(function(v){return v[1]});
+   return {no:String(a.CHARTNUMBER||""),name:String(a.CHARTNAME||""),ed:a.EDITIONDATE?new Date(a.EDITIONDATE).getUTCFullYear():null,url:a.LINKURL,ntm:/^https:\/\//.test(a.LINKNTM||"")?a.LINKNTM:"",bb:[Math.min.apply(null,ys),Math.min.apply(null,xs),Math.max.apply(null,ys),Math.max.apply(null,xs)]}}).filter(Boolean);
+  if(rows.length){CHARTS={t:Date.now(),rows:rows};try{localStorage.setItem(KEY+"-charts",JSON.stringify(CHARTS))}catch(e){}chartFor()}chartsLoad.busy=false},function(){chartsLoad.busy=false})}
+function chartList(){var box=$("chartList");if(!box)return false;if(!CHARTS||!S.route.length){box.innerHTML="";return false}
+ var by={};CHARTS.rows.forEach(function(c){var hit=S.route.filter(function(q){return q.lat>=c.bb[0]&&q.lat<=c.bb[2]&&q.lon>=c.bb[1]&&q.lon<=c.bb[3]}).length;if(!hit)return;var area=(c.bb[2]-c.bb[0])*(c.bb[3]-c.bb[1]),e=by[c.url];if(!e)by[c.url]={c:c,hit:hit,area:area};else{e.hit=Math.max(e.hit,hit);e.area=Math.max(e.area,area)}});
+ var list=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return b.hit-a.hit||a.area-b.area});
+ box.innerHTML=list.map(function(e){var c=e.c;return '<div class="chartrow"><a class="btnlink" href="'+esc(c.url)+'" target="_blank" rel="noopener">'+esc(c.no+" "+c.name)+(c.ed?", "+c.ed+" edition":"")+'</a>'+(c.ntm?'<a href="'+esc(c.ntm)+'" target="_blank" rel="noopener">Notices for this chart</a>':"")+"</div>"}).join("");return list.length>0}
 /* which official Department of Transport chart covers this route: depths, reefs and hazards live there, not on this map */
-function chartFor(){var el=$("chartMsg");if(!el)return;var pts=S.route,names=[];
+function chartFor(){var el=$("chartMsg");if(!el)return;chartsLoad();if(chartList()){el.textContent="This map shows no depths or reefs. These are the official charts covering your waypoints, most detailed first. Each opens as a PDF: save the ones you need to your phone before you lose signal.";return}
+ var pts=S.route,names=[];
  if(pts.length){var inRiver=pts.every(function(q){return q.lon>=115.74&&q.lat<=-31.89&&q.lat>=-32.09}),anyRiver=pts.some(function(q){return q.lon>=115.755&&q.lat<=-31.89&&q.lat>=-32.09}),rott=pts.some(function(q){return q.lon<=115.62&&q.lat<=-31.93&&q.lat>=-32.08}),metro=pts.some(function(q){return q.lat<=-31.74&&q.lat>=-32.29&&q.lon<115.78});
   if(inRiver||anyRiver)names.push("WA 898 Swan and Canning Rivers");if(rott)names.push("WA 412 Rottnest Island");if(metro&&!inRiver)names.push("WA 001 Ocean Reef to Cape Peron")}
  $("chartNtm").href=names.length===1&&names[0].indexOf("898")>=0?"https://www.transport.wa.gov.au/imarine/swan-and-canning-rivers-notices.asp":"https://transport.wa.gov.au/marine/charts-warnings-current-conditions/temporary-notices-mariners/perth";
