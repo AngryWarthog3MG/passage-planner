@@ -689,6 +689,9 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 body.pp-app[data-tab="underway"] [data-panel="plan underway"]{display:none}
 .pp-app #mapHere:empty{display:none}
 .pp-app #mapHere #map{height:clamp(240px,38dvh,400px)}
+
+.pp-app a.btnlink{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 12px;border:1px solid var(--pp-control-border);border-radius:8px;background:var(--pp-panel);color:var(--pp-text);font:600 16px/1.2 var(--pp-font);text-decoration:none}
+.pp-app #chartBox{display:grid;gap:8px}
 </style>
 </head>
 <body class="pp-app">
@@ -729,6 +732,10 @@ body.pp-app[data-tab="underway"] [data-panel="plan underway"]{display:none}
     <p class="note" id="goMsg"></p>
   </div>
   <p id="toast" role="status"></p>
+  <div id="chartBox">
+    <p class="note" id="chartMsg"></p>
+    <div class="row"><a class="btnlink" href="https://dot-wa.maps.arcgis.com/apps/webappviewer/index.html?id=73c83e87bc1445b4ae147bddfe142eb6" target="_blank" rel="noopener">Open the official charts</a><a class="btnlink" id="chartNtm" href="https://transport.wa.gov.au/marine/charts-warnings-current-conditions/temporary-notices-mariners/perth" target="_blank" rel="noopener">Notices to mariners</a></div>
+  </div>
   <details class="more">
     <summary>Saved routes, marks and files</summary>
     <div class="morein">
@@ -1265,6 +1272,12 @@ function today(E,reqT,reqN){var box=$("today"),P=E.P,on=P.legs.length>0&&S.trip.
 }
 function rampKey(){var p=S.route[0];if(!p)return null;var best=null;Object.keys(S.ramps).forEach(function(k){var q=k.split(","),d=dist(p,{lat:+q[0],lon:+q[1]});if(d<0.3&&(!best||d<best.d))best={k:k,d:d}});return best?best.k:p.lat.toFixed(3)+","+p.lon.toFixed(3)}
 function rampFill(){var el=$("rampNote"),k=rampKey();if(document.activeElement===el)return;el.disabled=!k;el.value=k&&S.ramps[k]?S.ramps[k]:""}
+/* which official Department of Transport chart covers this route: depths, reefs and hazards live there, not on this map */
+function chartFor(){var el=$("chartMsg");if(!el)return;var pts=S.route,names=[];
+ if(pts.length){var inRiver=pts.every(function(q){return q.lon>=115.74&&q.lat<=-31.89&&q.lat>=-32.09}),anyRiver=pts.some(function(q){return q.lon>=115.755&&q.lat<=-31.89&&q.lat>=-32.09}),rott=pts.some(function(q){return q.lon<=115.62&&q.lat<=-31.93&&q.lat>=-32.08}),metro=pts.some(function(q){return q.lat<=-31.74&&q.lat>=-32.29&&q.lon<115.78});
+  if(inRiver||anyRiver)names.push("WA 898 Swan and Canning Rivers");if(rott)names.push("WA 412 Rottnest Island");if(metro&&!inRiver)names.push("WA 001 Ocean Reef to Cape Peron")}
+ $("chartNtm").href=names.length===1&&names[0].indexOf("898")>=0?"https://www.transport.wa.gov.au/imarine/swan-and-canning-rivers-notices.asp":"https://transport.wa.gov.au/marine/charts-warnings-current-conditions/temporary-notices-mariners/perth";
+ el.textContent="This map shows no depths or reefs. "+(names.length?"For this route use the official chart"+(names.length>1?"s":"")+": "+names.join(", and ")+".":"Pick the official chart for your area from the chart map.")+" They are free from the Department of Transport: tap the chart area on their map, then View PDF."}
 function legxHtml(g){var k=tLegKey(g.a,g.b),x=S.legx[k]||{},o=[["","None"],["5","5 kn"],["8","8 kn"],["10","10 kn"],["12","12 kn"]];
  return '<div class="legx"><label>Speed limit<select data-lx="sp" data-lk="'+k+'">'+o.map(function(q){return '<option value="'+q[0]+'"'+(String(x.sp||"")===q[0]?" selected":"")+">"+q[1]+"</option>"}).join("")+'</select></label><label>Lowest bridge m<input type="number" data-lx="br" data-lk="'+k+'" min="0" step="0.1" inputmode="decimal" placeholder="none" value="'+(x.br||"")+'"></label></div>'}
 function render(){
@@ -1311,7 +1324,7 @@ function render(){
  var lamp=$("status"),lc=!P.legs.length||(E.nodata&&lv===0)?"none":CLS[lv];lamp.className="lamp "+lc;lamp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+['<path d="M4.5 12.5l5 5L19.5 7"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<path d="M6 6l12 12M18 6L6 18"/>','<path d="M7 12h10"/>'][vi]+"</svg>"+(!P.legs.length?"No route":lc==="none"?"No forecast":["Go","Marginal","No-go"][lv]);
  if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
  if(E.nodata)why.push(mode==="manual"&&!S.cond.edited?"No forecast is loaded and no figures are entered, so wind and sea are not checked. The Weather tab says why, and has the button to try again":"The forecast does not cover every leg at this time. Pick a time inside the next week.");
- today(E,reqT,reqN);offline();rampFill();
+ today(E,reqT,reqN);offline();rampFill();chartFor();
  if(P.legs.length&&reqT<reqN)why.push("Gear: "+(reqN-reqT)+" required item"+(reqN-reqT>1?"s":"")+" not ticked yet");
  $("vWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
  /* trip plan */
