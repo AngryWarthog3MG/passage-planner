@@ -1533,9 +1533,12 @@ function beep(){
 }
 var gpsT=null,lastUi=0;
 function gpsEvery(){var v=+(S.gps.every||10);return mob||mobWant?1:anchor?Math.min(v,5):v}
-function mobSet(){mob={lat:pos.lat,lon:pos.lon,t:Date.now()};mobWant=false;$("mobBtn").textContent="Clear the overboard mark";lastBeep=0;beep();gpsChanged();trackSave();mobCheck();mayday();underway()}
+function mobSet(){var now=Date.now(),age=lastFixT?(now-lastFixT)/1000:0,la=pos.lat,lo=pos.lon;
+ /* carry the last fix forward along the current speed and course, then tighten it when the next fix arrives */
+ if(age>1&&age<60&&pos.sog!==null&&pos.cog!==null&&pos.sog>0.5){var nm=pos.sog*age/3600;la+=nm*Math.cos(pos.cog*RAD)/60;lo+=nm*Math.sin(pos.cog*RAD)/(60*Math.cos(pos.lat*RAD))}
+ mob={lat:la,lon:lo,t:now,acc:Math.round(pos.acc||0),prov:age>1&&age<60?{lat:pos.lat,lon:pos.lon,t:lastFixT}:null};mobWant=false;$("mobBtn").textContent="Clear the overboard mark";lastBeep=0;beep();gpsChanged();trackSave();mobCheck();mayday();underway()}
 function mobCheck(){var el=$("mobMsg");if(!mob){el.hidden=true;return}el.hidden=false;var tm=hm(toMin(new Date(mob.t+8*3600e3).toISOString().slice(11,16)));
- el.textContent="PERSON OVERBOARD marked at "+tm+". "+(pos?"Back to the mark: "+Math.round(dist(pos,mob)*1852)+" m on "+deg3(bearing(pos,mob))+".":"Waiting for a position.")+" Keep pointing at them. The Mayday script below has the marked position."}
+ el.textContent="PERSON OVERBOARD marked at "+tm+". "+(pos?(function(){var d=Math.round(dist(pos,mob)*1852),acc=Math.round(Math.max(pos.acc||0,mob.acc||0,5));return d<=acc?"You are at the mark, as close as GPS can tell (about ±"+acc+" m here).":"Back to the mark: "+d+" m on "+deg3(bearing(pos,mob))+" (GPS is good to about ±"+acc+" m here)."})():"Waiting for a position.")+" Keep pointing at them. The Mayday script below has the marked position."}
 function gpsErr(err){$("uwMsg").textContent=err.code===1?"Location is turned off for this page. Allow location for this site in your browser settings, then start tracking again.":"No position fix yet. A clear view of the sky helps."}
 function gpsStop(){if(watchId!==null&&watchId!==-1)navigator.geolocation.clearWatch(watchId);clearInterval(gpsT);gpsT=null}
 function gpsStart(){
@@ -1560,6 +1563,7 @@ function onFix(p){
  else if(pos){f.sog=pos.sog;f.cog=pos.cog}
  if(f.cog===null&&prevFix&&dist(prevFix,f)>0.005)f.cog=bearing(prevFix,f);
  if(!prevFix||t-prevFix.t>10000)prevFix={lat:f.lat,lon:f.lon,t:t};
+ if(mob&&mob.prov&&t-mob.t>=1500){var q=mob.prov,k=(mob.t-q.t)/(t-q.t);if(t-q.t<90e3&&k>=0&&k<=1){mob.lat=q.lat+(f.lat-q.lat)*k;mob.lon=q.lon+(f.lon-q.lon)*k;mob.acc=Math.round(Math.max(mob.acc||0,f.acc||0))}mob.prov=null;trackSave()}
  pos=f;lastFixT=t;var last=trail[trail.length-1];
  if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02||gapNext){var tp=[Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t];if(gapNext&&last)tp.push(1);gapNext=false;trail.push(tp);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}if(!document.hidden)drawTrail()}
  anchorCheck();if(mobWant)mobSet();mobCheck();
