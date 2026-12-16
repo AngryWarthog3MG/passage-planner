@@ -679,6 +679,12 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 .pp-app .legx label{font:600 13px/17px var(--pp-font);color:var(--pp-muted)}
 .pp-app #today:not([hidden]){padding:12px 12px 0;display:grid;gap:8px}
 .pp-app #today h2{font:600 18px/22px var(--pp-font)}
+
+.pp-app #mobBtn{width:100%;min-height:56px;background:var(--pp-panel);color:var(--pp-text);border:3px solid var(--pp-text);font:700 18px/1.2 var(--pp-font)}
+.pp-app #mobMsg:not([hidden]),.pp-app #uwAlert:not([hidden]){background:var(--pp-text);color:var(--pp-panel);border-radius:4px;padding:12px;font:700 17px/24px var(--pp-font)}
+.pp-app #uwAlert:not([hidden]){font-weight:600}
+.pp-app path.pp-mob{stroke:var(--pp-text)}
+.pp-app #rampNote{font:400 16px/22px var(--pp-font);background:var(--pp-panel)}
 </style>
 </head>
 <body class="pp-app">
@@ -741,6 +747,9 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 <div data-panel="underway" class="off">
 <section>
   <h2>Under way</h2>
+  <div class="row"><button id="mobBtn" type="button">Person overboard</button></div>
+  <p id="mobMsg" hidden></p>
+  <p id="uwAlert" hidden></p>
   <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button><button id="replayBtn" type="button" hidden>Replay my trail</button></div>
   <div class="grid">
     <label>Position updates<select id="u_gps" data-k="gps.every"><option value="1">Every second</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option></select></label>
@@ -777,6 +786,8 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
     <label>Hours at destination<input type="number" id="t_stop" data-k="trip.stopH" min="0" step="0.5" inputmode="decimal"></label>
     <label>People aboard<input type="number" id="t_pax" data-k="trip.pax" min="1" step="1" inputmode="numeric"></label>
   </div>
+    <label>Gear, esky and catch kg<input type="number" id="t_gearkg" data-k="trip.gearKg" data-blank="1" min="0" step="5" inputmode="numeric" placeholder="optional"></label>
+  <label>Notes for this ramp<textarea id="rampNote" rows="2" placeholder="Parking, best tide, hazards. Kept for routes that start here."></textarea></label>
   <label class="check"><input type="checkbox" id="t_ret" data-k="trip.ret"> Return the same way</label>
   <label class="check"><input type="checkbox" id="t_crew" data-k="trip.crew"> Kids or first-timers aboard</label>
   <label class="check"><input type="checkbox" id="t_slow" data-k="trip.slow"> Slow down on rough legs</label>
@@ -945,6 +956,9 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
       <label>Fuel burn at cruise L/h<input type="number" id="b_burn" data-k="boat.burn" min="1" inputmode="decimal"></label>
       <label>Fuel aboard L<input type="number" id="b_fuel" data-k="boat.fuel" min="0" inputmode="decimal"></label>
       <label>Draft m<input type="number" id="b_draft" data-k="boat.draft" min="0" step="0.05" inputmode="decimal"></label>
+      <label>Max load kg: people, fuel and gear<input type="number" id="b_maxkg" data-k="boat.maxKg" data-blank="1" min="0" step="5" inputmode="numeric" placeholder="from the builder's plate"></label>
+      <label>Engine hours<input type="number" id="b_engh" data-k="boat.engH" data-blank="1" min="0" step="0.1" inputmode="decimal" placeholder="optional"></label>
+      <label>Next service at hours<input type="number" id="b_svc" data-k="boat.svcAt" data-blank="1" min="0" step="1" inputmode="numeric" placeholder="optional"></label>
       <label>Height above water m<input type="number" id="b_air" data-k="boat.air" data-blank="1" min="0" step="0.05" inputmode="decimal" placeholder="for bridges"></label>
       <label>Mean sea level above chart datum m<input type="number" id="b_datum" data-k="boat.datum" min="0" step="0.05" inputmode="decimal"></label>
       <label>Rated for how many people<input type="number" id="b_max" data-k="boat.maxPax" min="1" step="1" inputmode="numeric"></label>
@@ -1039,15 +1053,15 @@ function perth(off){return new Date(Date.now()+8*3600e3+(off||0)*864e5).toISOStr
 function addDays(d,n){return new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10)}
 function dayLabel(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",timeZone:"UTC"})}
 var S={
- boat:{name:"Quintrex Ocean Spirit 520",len:5.5,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:"",air:0},
+ boat:{name:"Quintrex Ocean Spirit 520",len:5.5,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:"",air:0,maxKg:0,engH:0,svcAt:0},
  lim:{w1:12,w2:20,g1:18,g2:29,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8,rw1:15,rw2:22,rg1:22,rg2:31},
  trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false,slow:true,nights:0,retTime:"09:00"},
  gps:{every:"10",wake:false},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
  route:[{lat:-31.823,lon:115.733,n:"Hillarys"},{lat:-31.996,lon:115.558,n:"Thomson Bay"}],
- gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},legx:{},units:"kn",view:"metro"
+ gear:{},brief:{lj:"",epirb:""},dates:{},pre:{},legx:{},ramps:{},units:"kn",view:"metro"
 };
-try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre","gps"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.legx)S.legx=saved.legx;if(num(S.boat.len)===5.33){S.boat.len=5.5;if(num(S.lim.g2)===28)S.lim.g2=29}if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.boat){["boat","lim","trip","cond","gear","brief","dates","pre","gps"].forEach(function(k){Object.assign(S[k],saved[k]||{})});if(saved.route)S.route=saved.route;if(saved.legx)S.legx=saved.legx;if(saved.ramps)S.ramps=saved.ramps;if(num(S.boat.len)===5.33){S.boat.len=5.5;if(num(S.lim.g2)===28)S.lim.g2=29}if(saved.view&&VIEWS[saved.view])S.view=saved.view;if(saved.units)S.units=saved.units;if(!saved.trip||saved.trip.date<perth(0))S.trip.date=perth(1);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var mode="manual",live={},liveAt=0;
 
@@ -1221,6 +1235,10 @@ function evaluate(date,start){
   else if(br<air){bl=2;why.unshift("Leg "+(bi+1)+": the bridge clearance of "+r1(br)+" m is less than your boat's height of "+r1(air)+" m")}
   else if(br-air<0.5){bl=Math.max(bl,1);why.push("Leg "+(bi+1)+": only "+r1(br-air)+" m to spare under the bridge")}}
  var ld=0;if(P.legs.length&&num(S.boat.maxPax)>0&&num(S.trip.pax)>num(S.boat.maxPax)){ld=2;why.push("Load: "+S.trip.pax+" aboard and the boat is rated for "+S.boat.maxPax)}
+ var mk=num(S.boat.maxKg);if(P.legs.length&&mk>0){var kg=num(S.trip.pax)*80+num(S.trip.gearKg)+num(S.boat.fuel)*0.74;
+  if(kg>mk){ld=2;why.push("Load: about "+Math.round(kg)+" kg aboard ("+S.trip.pax+" people at 80 kg, fuel and gear) against a "+Math.round(mk)+" kg limit")}
+  else if(kg>mk*0.9){ld=Math.max(ld,1);why.push("Load: about "+Math.round(kg)+" kg aboard, within 10% of the "+Math.round(mk)+" kg limit")}}
+ if(P.legs.length&&num(S.boat.svcAt)>0&&num(S.boat.engH)>=num(S.boat.svcAt))why.push("Engine: service was due at "+num(S.boat.svcAt)+" hours and the log shows "+r1(num(S.boat.engH)));
  var age=mode==="live"&&liveAt?(Date.now()-liveAt)/3600e3:0,st=0;
  if(age>=6){st=1;why.push("Forecast is "+Math.round(age)+" hours old. Refresh it when you have signal")}
  return {W:W,uk:uk,P:P,lv:Math.max(lv,fl,dl,dp,st,ld,wl,ol,xl,bl),why:why,nodata:nodata,hours:hours,base:base,rough:rough,need:need,fuel:fuel,fl:fl,rise:rise,set:set};
@@ -1239,6 +1257,8 @@ function today(E,reqT,reqN){var box=$("today"),P=E.P,on=P.legs.length>0&&S.trip.
   kv("Since the earlier forecast",old?"Peak wind "+ws(old.w)+" then, "+ws(cur.w)+" now. Gusts "+ws(old.g)+" then, "+ws(cur.g)+" now. Verdict "+(old.lv!==cur.lv?"changed from "+LV[old.lv]+" to "+LV[cur.lv]:"unchanged")+". Earlier forecast loaded "+stamp(old.t):"Nothing earlier to compare. Open the app the night before and this shows what changed")+
   kv("Safety gear",reqT+" of "+reqN+" required items ticked");
 }
+function rampKey(){var p=S.route[0];if(!p)return null;var best=null;Object.keys(S.ramps).forEach(function(k){var q=k.split(","),d=dist(p,{lat:+q[0],lon:+q[1]});if(d<0.3&&(!best||d<best.d))best={k:k,d:d}});return best?best.k:p.lat.toFixed(3)+","+p.lon.toFixed(3)}
+function rampFill(){var el=$("rampNote"),k=rampKey();if(document.activeElement===el)return;el.disabled=!k;el.value=k&&S.ramps[k]?S.ramps[k]:""}
 function legxHtml(g){var k=tLegKey(g.a,g.b),x=S.legx[k]||{},o=[["","None"],["5","5 kn"],["8","8 kn"],["10","10 kn"],["12","12 kn"]];
  return '<div class="legx"><label>Speed limit<select data-lx="sp" data-lk="'+k+'">'+o.map(function(q){return '<option value="'+q[0]+'"'+(String(x.sp||"")===q[0]?" selected":"")+">"+q[1]+"</option>"}).join("")+'</select></label><label>Lowest bridge m<input type="number" data-lx="br" data-lk="'+k+'" min="0" step="0.1" inputmode="decimal" placeholder="none" value="'+(x.br||"")+'"></label></div>'}
 function render(){
@@ -1285,7 +1305,7 @@ function render(){
  var lamp=$("status"),lc=!P.legs.length||(E.nodata&&lv===0)?"none":CLS[lv];lamp.className="lamp "+lc;lamp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+['<path d="M4.5 12.5l5 5L19.5 7"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<path d="M6 6l12 12M18 6L6 18"/>','<path d="M7 12h10"/>'][vi]+"</svg>"+(!P.legs.length?"No route":lc==="none"?"No forecast":["Go","Marginal","No-go"][lv]);
  if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
  if(E.nodata)why.push(mode==="manual"&&!S.cond.edited?"No forecast is loaded and no figures are entered, so wind and sea are not checked. The Weather tab says why, and has the button to try again":"The forecast does not cover every leg at this time. Pick a time inside the next week.");
- today(E,reqT,reqN);offline();
+ today(E,reqT,reqN);offline();rampFill();
  if(P.legs.length&&reqT<reqN)why.push("Gear: "+(reqN-reqT)+" required item"+(reqN-reqT>1?"s":"")+" not ticked yet");
  $("vWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
  /* trip plan */
@@ -1486,8 +1506,8 @@ $("live").onclick=function(){loadLive(true)};
 $("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
 
 /* under way */
-var hiddenAt=0,gapNext=false,lastFixT=0,pauseNote="",pauseUntil=0;
-function trackSave(){try{if(watchId===null)localStorage.removeItem(KEY+"-track");else localStorage.setItem(KEY+"-track",JSON.stringify({t:Date.now(),legIx:legIx,anchor:anchor}))}catch(e){}}
+var hiddenAt=0,gapNext=false,lastFixT=0,pauseNote="",pauseUntil=0,mob=null,mobWant=false,mobArm=0,sess=null,uwPrev=null,uwAlertUntil=0;
+function trackSave(){try{if(watchId===null)localStorage.removeItem(KEY+"-track");else localStorage.setItem(KEY+"-track",JSON.stringify({t:Date.now(),legIx:legIx,anchor:anchor,mob:mob,sess:sess}))}catch(e){}}
 var watchId=null,pos=null,legIx=0,lock=null,refreshT=null,prevFix=null,anchor=null,actx=null,lastBeep=0,trail=[],trailLayer=null;
 try{trail=JSON.parse(localStorage.getItem(KEY+"-trail")||"[]")||[]}catch(e){trail=[]}
 function fullPath(){var pts=S.route.slice();if(S.trip.ret&&pts.length>1)pts=pts.concat(S.route.slice(0,-1).reverse());return pts}
@@ -1512,7 +1532,10 @@ function beep(){
  try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}
 }
 var gpsT=null,lastUi=0;
-function gpsEvery(){var v=+(S.gps.every||10);return anchor?Math.min(v,5):v}
+function gpsEvery(){var v=+(S.gps.every||10);return mob||mobWant?1:anchor?Math.min(v,5):v}
+function mobSet(){mob={lat:pos.lat,lon:pos.lon,t:Date.now()};mobWant=false;$("mobBtn").textContent="Clear the overboard mark";lastBeep=0;beep();gpsChanged();trackSave();mobCheck();mayday();underway()}
+function mobCheck(){var el=$("mobMsg");if(!mob){el.hidden=true;return}el.hidden=false;var tm=hm(toMin(new Date(mob.t+8*3600e3).toISOString().slice(11,16)));
+ el.textContent="PERSON OVERBOARD marked at "+tm+". "+(pos?"Back to the mark: "+Math.round(dist(pos,mob)*1852)+" m on "+deg3(bearing(pos,mob))+".":"Waiting for a position.")+" Keep pointing at them. The Mayday script below has the marked position."}
 function gpsErr(err){$("uwMsg").textContent=err.code===1?"Location is turned off for this page. Allow location for this site in your browser settings, then start tracking again.":"No position fix yet. A clear view of the sky helps."}
 function gpsStop(){if(watchId!==null&&watchId!==-1)navigator.geolocation.clearWatch(watchId);clearInterval(gpsT);gpsT=null}
 function gpsStart(){
@@ -1528,7 +1551,7 @@ document.addEventListener("visibilitychange",function(){
  wake();if(watchId===null)return;
  /* phones stop sending positions to a web page that is not on screen, so restart the fixes and own up to the gap */
  var away=Math.max(hiddenAt?Date.now()-hiddenAt:0,lastFixT?Date.now()-lastFixT-gpsEvery()*1000:0);hiddenAt=0;
- if(away>60e3){gapNext=true;prevFix=null;pauseUntil=Date.now()+10*60e3;pauseNote="Tracking was paused for about "+Math.max(1,Math.round(away/60e3))+" min while this page was off screen. The gap shows as a thin straight line on the trail"+(anchor?", and the anchor alarm could not sound during it":"")+".";$("uwMsg").textContent=pauseNote+" Getting a fresh position now."}
+ if(away>60e3){gapNext=true;prevFix=null;if(sess)sess.gap=true;pauseUntil=Date.now()+10*60e3;pauseNote="Tracking was paused for about "+Math.max(1,Math.round(away/60e3))+" min while this page was off screen. The gap shows as a thin straight line on the trail"+(anchor?", and the anchor alarm could not sound during it":"")+".";$("uwMsg").textContent=pauseNote+" Getting a fresh position now."}
  gpsStart();underway()});
 function onFix(p){
  var c=p.coords,t=Date.now(),f={lat:c.latitude,lon:c.longitude,acc:c.accuracy,sog:null,cog:null};
@@ -1539,7 +1562,9 @@ function onFix(p){
  if(!prevFix||t-prevFix.t>10000)prevFix={lat:f.lat,lon:f.lon,t:t};
  pos=f;lastFixT=t;var last=trail[trail.length-1];
  if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02||gapNext){var tp=[Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t];if(gapNext&&last)tp.push(1);gapNext=false;trail.push(tp);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}if(!document.hidden)drawTrail()}
- anchorCheck();
+ anchorCheck();if(mobWant)mobSet();mobCheck();
+ /* this session's distance, moving time and top speed, for the recap */
+ if(sess){if(sess.p&&!sess.gap){var sd=dist(sess.p,f),dt=(t-sess.pt)/3600e3;if(dt>0&&dt<0.1&&sd/dt<70){sess.nm+=sd;if(sd/dt>=1)sess.mv+=dt}}sess.gap=false;sess.p={lat:f.lat,lon:f.lon};sess.pt=t;if(f.sog!==null&&f.sog<70)sess.top=Math.max(sess.top,f.sog)}
  /* redraw at most every two seconds, and not at all while the page is in the background */
  if(!document.hidden&&t-lastUi>1900){lastUi=t;underway()}
 }
@@ -1550,25 +1575,37 @@ function anchorCheck(){
  else if(am>anchor.r){msg.className="stop";msg.textContent="ANCHOR ALARM. You are "+Math.round(am)+" m from where you set it, outside the "+anchor.r+" m radius.";beep()}
  else{msg.className="go";msg.textContent="Anchor holding. "+Math.round(am)+" m from where you set it, radius "+anchor.r+" m."}
 }
+function recap(){if(!sess||!(sess.nm>0.05))return "";var mins=Math.round((Date.now()-sess.t0)/60e3),mv=sess.mv,eng=r1(mv);
+ var txt="Trip recap: "+r1(sess.nm)+" nm in "+Math.floor(mins/60)+" h "+(mins%60)+" min, "+r1(mv)+" h moving"+(mv>0.02?", average "+r1(sess.nm/mv)+" kn":"")+", top speed "+r1(sess.top)+" kn.";
+ if(num(S.boat.engH)>0||num(S.boat.svcAt)>0){S.boat.engH=r1(num(S.boat.engH)+mv);save();refill();txt+=" Added "+eng+" engine hours (moving time only), now "+S.boat.engH+"."}
+ var e=tlog.filter(function(q){return q.dec==="Going"&&(q.date===perth(0)||Date.now()-q.t<18*3600e3)})[0];if(e){e.actual=txt.replace("Trip recap: ","");saveLog();drawLog()}return txt+" "}
 function stopTrack(){
+ var rc=recap();sess=null;mob=null;mobWant=false;uwPrev=null;$("mobBtn").textContent="Person overboard";$("mobMsg").hidden=true;$("uwAlert").hidden=true;
  gpsStop();watchId=null;pos=null;prevFix=null;anchor=null;clearInterval(refreshT);wake();trackSave();
  if(posLayer)posLayer.clearLayers();$("uw").hidden=true;$("uwTools").hidden=true;$("skipBtn").hidden=true;$("anchorMsg").hidden=true;
- $("trackBtn").textContent="Start tracking my position";$("anchorBtn").textContent="Set anchor alarm here";$("uwMsg").textContent="Tracking stopped. Your trail stays on the map until you clear it.";mayday();
+ $("trackBtn").textContent="Start tracking my position";$("anchorBtn").textContent="Set anchor alarm here";$("uwMsg").textContent=rc+"Tracking stopped. Your trail stays on the map until you clear it.";mayday();
 }
 function startTrack(resume){
  if(!navigator.geolocation){$("uwMsg").textContent="This browser cannot share your position.";return}
- if(!resume)legIx=0;lastUi=0;$("trackBtn").textContent="Stop tracking";
+ if(!resume){legIx=0;sess={t0:Date.now(),nm:0,mv:0,top:0,p:null,pt:0,gap:false};try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}}else if(sess)sess.gap=true;
+ lastUi=0;$("trackBtn").textContent="Stop tracking";
  $("uwMsg").textContent=(resume?"Tracking picked up again after the page was closed. ":"")+"Waiting for a position fix… Tracking only runs while this page is on screen"+(S.gps.wake?".":": tick Keep the screen on, or the trail will have gaps whenever the phone locks.");
  gpsStart();wake();trackSave();
  clearInterval(refreshT);refreshT=setInterval(function(){if(mode==="live"&&!document.hidden)loadLive(true)},30*60e3);
 }
 $("trackBtn").onclick=function(){if(watchId!==null){stopTrack();return}startTrack(false)};
 /* if the phone closed the page mid-trip, carry on tracking when it is reopened (within 4 hours) */
-try{var tk0=JSON.parse(localStorage.getItem(KEY+"-track")||"null");if(tk0&&Date.now()-tk0.t<4*3600e3){legIx=tk0.legIx||0;anchor=tk0.anchor||null;gapNext=true;pauseUntil=Date.now()+10*60e3;pauseNote="Tracking picked up again after the page was closed, about "+Math.max(1,Math.round((Date.now()-tk0.t)/60e3))+" min without positions.";if(anchor)$("anchorBtn").textContent="Turn anchor alarm off";startTrack(true);
+try{var tk0=JSON.parse(localStorage.getItem(KEY+"-track")||"null");if(tk0&&Date.now()-tk0.t<4*3600e3){legIx=tk0.legIx||0;anchor=tk0.anchor||null;mob=tk0.mob||null;sess=tk0.sess||null;if(mob)$("mobBtn").textContent="Clear the overboard mark";gapNext=true;pauseUntil=Date.now()+10*60e3;pauseNote="Tracking picked up again after the page was closed, about "+Math.max(1,Math.round((Date.now()-tk0.t)/60e3))+" min without positions.";if(anchor)$("anchorBtn").textContent="Turn anchor alarm off";startTrack(true);
   if(anchor)document.addEventListener("click",function rearm(){document.removeEventListener("click",rearm);try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}})}
  else if(tk0)localStorage.removeItem(KEY+"-track")}catch(e){}
 setInterval(function(){if(watchId!==null)trackSave()},60e3);
 $("skipBtn").onclick=function(){legIx++;trackSave();underway()};
+$("mobBtn").onclick=function(){var b=this;
+ if(mob){if(Date.now()-mobArm>6000){mobArm=Date.now();b.textContent="Tap again to clear the mark";setTimeout(function(){if(mob)b.textContent="Clear the overboard mark"},6000);return}mob=null;mobArm=0;b.textContent="Person overboard";gpsChanged();trackSave();mobCheck();mayday();underway();return}
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}
+ if(pos&&watchId!==null){mobSet();return}
+ mobWant=true;$("mobMsg").hidden=false;$("mobMsg").textContent="Getting your position to mark the spot…";if(watchId===null)startTrack(false);else gpsChanged()};
+$("rampNote").addEventListener("change",function(){var k=rampKey();if(!k)return;var v=this.value.trim().slice(0,400);if(v)S.ramps[k]=v;else delete S.ramps[k];save()});
 $("legs").addEventListener("change",function(e){var d=e.target.dataset;if(!d.lx)return;var o=S.legx[d.lk]||(S.legx[d.lk]={}),v=parseFloat(e.target.value);if(v>0)o[d.lx]=v;else delete o[d.lx];if(!Object.keys(o).length)delete S.legx[d.lk];save();render()});
 /* 5. turn the recorded trail into a route: the line the boat actually took */
 function simplify(pts,tol){if(pts.length<3)return pts;var A=xy(pts[0].lat,pts[0].lon),B=xy(pts[pts.length-1].lat,pts[pts.length-1].lon),dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy,mx=0,ix=0;
@@ -1591,6 +1628,7 @@ function underway(){
  if(!pos||watchId===null)return;
  var pts=fullPath(),turn=S.route.length-1,date=perth(0),now=nowMin();
  if(posLayer){posLayer.clearLayers();
+  if(mob){L.circleMarker([mob.lat,mob.lon],{className:"pp-mob",radius:11,color:"#AD241D",weight:4,fillColor:"#ffffff",fillOpacity:1,interactive:false}).addTo(posLayer);L.polyline([[pos.lat,pos.lon],[mob.lat,mob.lon]],{className:"pp-mob",color:"#AD241D",weight:3,interactive:false}).addTo(posLayer)}
   if(anchor)L.circle([anchor.lat,anchor.lon],{className:"pp-anchor",radius:anchor.r,color:"#b3261e",weight:2,dashArray:"4 4",fillOpacity:.06,interactive:false}).addTo(posLayer);
   L.circle([pos.lat,pos.lon],{className:"pp-acc",radius:Math.min(pos.acc||0,500),color:"#1f6feb",weight:1,fillOpacity:.12,interactive:false}).addTo(posLayer);
   L.circleMarker([pos.lat,pos.lon],{className:"pp-pos",radius:7,color:"#ffffff",weight:2,fillColor:"#1f6feb",fillOpacity:1,interactive:false}).addTo(posLayer)}
@@ -1607,7 +1645,7 @@ function underway(){
  var a=pts[legIx],b=pts[legIx+1],dn=dist(pos,b),sp=Math.max(1,num(S.boat.speed)),use=pos.sog!==null&&pos.sog>3?pos.sog:sp;
  var xt=segDist(xy(pos.lat,pos.lon),xy(a.lat,a.lon),xy(b.lat,b.lon));
  var multi=Math.round(num(S.trip.nights))>0&&S.trip.ret&&legIx<turn,R=runLegs(pos,multi?pts.slice(0,turn+1):pts,legIx,now,date,!multi&&S.trip.ret&&legIx<turn?turn-1:-1),lv=R.lv,why=R.why.slice();
- var p0=S.route[0],set=sun(date,p0.lat,p0.lon,false);
+ var homeBy=null,p0=S.route[0],set=sun(date,p0.lat,p0.lon,false);
  if(R.end>set){lv=2;why.push("Daylight: back at "+hm(R.end)+", after sunset at "+hm(set))}
  else if(R.end>set-45){lv=Math.max(lv,1);why.push("Daylight: back only "+Math.round(set-R.end)+" min before sunset")}
  var gauge=num(S.trip.gauge),fuelRow="";
@@ -1617,13 +1655,16 @@ function underway(){
  if(xt>0.5)why.push("You are "+r1(xt)+" nm off the planned line");
  if(S.trip.ret&&turn>0&&legIx<=turn&&!multi){var dest=pts[turn],last=null,t0=Math.ceil((legIx<turn?runLegs(pos,pts.slice(0,turn+1),legIx,now,date,-1).end:now)/15)*15;
   for(var t=t0;t<set;t+=15){var r=runLegs(dest,pts,turn,t,date,-1);if(!r.nodata&&r.lv===0&&r.end<=set-45)last=t}
-  why.push(last!==null?"The run home stays inside your limits if you leave "+name(dest)+" by "+hm(last):"The forecast shows no run home inside your limits later today")}
+  homeBy=last;why.push(last!==null?"The run home stays inside your limits if you leave "+name(dest)+" by "+hm(last):"The forecast shows no run home inside your limits later today")}
  $("uwHead").innerHTML="<span>Rest of the trip from here</span>"+'<span class="pill '+(R.nodata&&!lv?"none":CLS[lv])+'">'+(R.nodata&&!lv?"No forecast":WORD[lv])+"</span>";
  $("uwWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
  var h=kv("Next waypoint",esc(name(b)))+kv("Distance and bearing",r1(dn)+" nm on "+deg3(bearing(pos,b)))+kv("There at",hm(now+dn/use*60)+(use!==sp?" at "+Math.round(use)+" kn":" at cruise speed"));
  if(S.trip.date===date){var P=plan(date,toMin(S.trip.time)),g=P.legs[legIx];if(g){var f=Math.max(0,Math.min(1,1-dn/(g.d||1))),dlt=Math.round(now-(g.t0+f*(g.t1-g.t0)));
   h+=kv("Against your plan",Math.abs(dlt)<3?"On time":Math.abs(dlt)+" min "+(dlt>0?"behind":"ahead"))}}
  h+=kv(multi?"Arriving":"Back at the ramp",hm(R.end)+(multi?" at "+esc(name(pts[turn]))+", staying over":S.trip.ret&&legIx<turn?" with the planned stop":" if you go now"))+fuelRow;
+ if(homeBy!==null)h=kv("Leave for home by",hm(homeBy))+h;
+ var al=$("uwAlert");if(uwPrev!==null&&lv>uwPrev&&!(R.nodata&&!lv)){uwAlertUntil=Date.now()+20*60e3;al.textContent="The rest of the trip has got worse at "+hm(now)+": now "+WORD[lv].toLowerCase()+". "+(why[0]||"");lastBeep=0;beep()}
+ uwPrev=lv;al.hidden=!(Date.now()<uwAlertUntil);
  $("uwKv").innerHTML=h+here;$("uwMsg").textContent=(pauseNote&&Date.now()<pauseUntil?pauseNote+" ":"")+"Tracking. Updated "+hm(now)+". Forecast refreshes every 30 minutes.";
 }
 
@@ -1643,8 +1684,8 @@ function seaBreeze(date,g){
  return start===null?"No sea breeze above "+ws(lim)+" in the model for "+dayLabel(date)+".":"Sea breeze on "+dayLabel(date)+": goes over "+ws(lim)+" from about "+("0"+start).slice(-2)+":00, peaking near "+ws(peak)+" around "+("0"+peakH).slice(-2)+":00.";
 }
 function mayday(){
- var n=(S.boat.name||"[boat name]").toUpperCase(),where=pos&&watchId!==null?dmm(pos.lat,"N","S").replace("°"," degrees ").replace("'"," minutes ")+", "+dmm(pos.lon,"E","W").replace("°"," degrees ").replace("'"," minutes "):"[read latitude and longitude off the GPS, or start tracking on this tab]";
- $("mayday").textContent=["MAYDAY, MAYDAY, MAYDAY","This is "+n+", "+n+", "+n+(S.boat.rego?" ("+S.boat.rego+")":""),"MAYDAY "+n,"My position is "+where,"[Say what is wrong: sinking, fire, person overboard, medical]","I require immediate assistance",S.trip.pax+" people on board","We are a "+S.boat.len+" metre boat","Over"].join("\n");
+ var mp=typeof mob!=="undefined"&&mob?mob:null,n=(S.boat.name||"[boat name]").toUpperCase(),where=mp?dmm(mp.lat,"N","S").replace("°"," degrees ").replace("'"," minutes ")+", "+dmm(mp.lon,"E","W").replace("°"," degrees ").replace("'"," minutes "):pos&&watchId!==null?dmm(pos.lat,"N","S").replace("°"," degrees ").replace("'"," minutes ")+", "+dmm(pos.lon,"E","W").replace("°"," degrees ").replace("'"," minutes "):"[read latitude and longitude off the GPS, or start tracking on this tab]";
+ $("mayday").textContent=["MAYDAY, MAYDAY, MAYDAY","This is "+n+", "+n+", "+n+(S.boat.rego?" ("+S.boat.rego+")":""),"MAYDAY "+n,"My position is "+where,(mp?"Person overboard at that position":"[Say what is wrong: sinking, fire, person overboard, medical]"),"I require immediate assistance",S.trip.pax+" people on board","We are a "+S.boat.len+" metre boat","Over"].join("\n");
 }
 /* saved routes and boats */
 function store(k,v){if(v===undefined){try{return JSON.parse(localStorage.getItem(KEY+k)||"[]")||[]}catch(e){return []}}try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}
@@ -2054,7 +2095,7 @@ $("print").onclick=function(){try{window.print()}catch(e){}};
 var tlog=[];try{tlog=JSON.parse(localStorage.getItem(KEY+"-log")||"[]")||[]}catch(e){tlog=[]}
 function saveLog(){try{localStorage.setItem(KEY+"-log",JSON.stringify(tlog))}catch(e){}}
 function drawLog(){$("log").innerHTML=tlog.map(function(e,i){var ci=WORD.indexOf(e.verdict),went=e.dec==="Going";
- return '<div class="entry"><b>'+dayLabel(e.date)+", "+esc(e.time)+" · "+esc(e.route)+'</b><span><span class="pill '+(ci<0?"none":CLS[ci])+'">'+esc(e.verdict)+"</span> Decision: "+esc(e.dec)+"</span>"+(e.why?"<span>"+esc(e.why)+"</span>":"")+
+ return '<div class="entry"><b>'+dayLabel(e.date)+", "+esc(e.time)+" · "+esc(e.route)+'</b><span><span class="pill '+(ci<0?"none":CLS[ci])+'">'+esc(e.verdict)+"</span> Decision: "+esc(e.dec)+"</span>"+(e.why?"<span>"+esc(e.why)+"</span>":"")+(e.actual?"<span>Actual: "+esc(e.actual)+"</span>":"")+
   (went?'<div class="grid"><label>How was it?<select id="lr_'+i+'" data-rate="'+i+'">'+["","Smooth","Bumpy","Too much"].map(function(o){return "<option"+(o===(e.rate||"")?" selected":"")+">"+o+"</option>"}).join("")+'</select></label><label>Fuel used L<input type="number" id="lf_'+i+'" data-fuel="'+i+'" min="0" inputmode="decimal" value="'+(e.fuelUsed||"")+'" placeholder="optional"></label></div>':"")+
   "<small>"+esc(e.src)+", logged "+stamp(e.t)+(e.maxWind!=null?". Forecast peak: wind "+Math.round(e.maxWind)+" kn, sea "+r1(e.maxSea)+" m":"")+"</small></div>"}).join("");learn()}
 /* suggestions from rated trips: tightening applies after one trip, loosening needs three smooth ones */
