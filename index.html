@@ -1246,7 +1246,7 @@ function render(){
  var vi=!P.legs.length||(E.nodata&&lv===0)?3:lv;var vw=$("vWord");vw.hidden=vi===3;vw.textContent=vi===3?"":["GO","MARGINAL","NO-GO"][lv];$("vIcon").innerHTML='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+['<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>','<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'][vi]+"</svg>";
  var lamp=$("status"),lc=!P.legs.length||(E.nodata&&lv===0)?"none":CLS[lv];lamp.className="lamp "+lc;lamp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+['<path d="M4.5 12.5l5 5L19.5 7"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<path d="M6 6l12 12M18 6L6 18"/>','<path d="M7 12h10"/>'][vi]+"</svg>"+(!P.legs.length?"No route":lc==="none"?"No forecast":["Go","Marginal","No-go"][lv]);
  if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
- if(E.nodata)why.push(mode==="manual"&&!S.cond.edited?"No forecast is loaded and no figures are entered, so wind and sea are not checked. Load the live forecast, or type in the figures for your day":"The forecast does not cover every leg at this time. Pick a time inside the next week.");
+ if(E.nodata)why.push(mode==="manual"&&!S.cond.edited?"No forecast is loaded and no figures are entered, so wind and sea are not checked. The Weather tab says why, and has the button to try again":"The forecast does not cover every leg at this time. Pick a time inside the next week.");
  if(P.legs.length&&reqT<reqN)why.push("Gear: "+(reqN-reqT)+" required item"+(reqN-reqT>1?"s":"")+" not ticked yet");
  $("vWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
  /* trip plan */
@@ -1385,7 +1385,8 @@ $("copy").onclick=function(){var t=$("plan").value,done=function(ok){$("copyMsg"
 
 /* live forecast */
 var BOM='<a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a>';
-function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function getJ(u){return fetch(u).then(function(r){if(r.ok)return r.json();return r.json().then(function(j){return j&&j.reason},function(){return ""}).then(function(why){var e=new Error("HTTP "+r.status+(why?": "+why:""));e.status=r.status;e.why=why||"";throw e})})}
+function liveWhy(err){if(typeof navigator!=="undefined"&&navigator.onLine===false)return "This phone is offline.";if(err&&err.status===429)return "The forecast service is refusing this internet connection for sending too many requests"+(/daily/i.test(err.why)?" today. Its daily limit resets at 8 am Perth time":/hourly/i.test(err.why)?" this hour. Its limit resets within the hour":". Its limit resets within a minute")+". A different connection (Wi-Fi or mobile data) usually works straight away.";if(err&&err.status)return "The forecast service answered with an error ("+err.status+(err.why?": "+esc(err.why):"")+").";return "The forecast service could not be reached."}
 function stamp(t){var d=new Date(t+8*3600e3);return d.toISOString().slice(11,16)+" on "+dayLabel(d.toISOString().slice(0,10))}
 function loadLive(force){
  var P=plan(S.trip.date,0),keys={};P.legs.forEach(function(g){var la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;keys[liveKey(la,lo)]=[la.toFixed(1),lo.toFixed(1)]});
@@ -1425,11 +1426,11 @@ function loadLive(force){
   $("liveMsg").innerHTML="Live forecast from Open-Meteo, read over water at each leg for the time you will be there. "+(nm0.length>1?"Wind and gusts are the median of "+nm0.length+" weather models ("+nm0.join(", ")+").":"Wind and gusts come from a single model.")+" Loaded "+stamp(liveAt)+". Models miss local effects, so check the "+BOM+" too.";render()},
  function(err){if(window.console)console.warn("live forecast failed",err);liveBusy=false;terrTry=Date.now();
   /* a busy forecast service usually clears within a minute, so try again by itself a few times */
-  var again=liveRetry<3&&navigator.onLine!==false;if(again){liveRetry++;setTimeout(function(){loadLive(true)},70e3)}
+  var again=liveRetry<3&&navigator.onLine!==false&&!(err&&err.status===429&&/daily|hourly/i.test(err.why||""));if(again){liveRetry++;setTimeout(function(){loadLive(true)},70e3)}
   if(!Object.keys(live).length){try{var sv=JSON.parse(localStorage.getItem(KEY+"-fc")||"null");if(sv&&Date.now()-sv.t<48*3600e3){live=sv.live;liveAt=sv.t}}catch(e){}}
   if(need.every(function(k){return live[k]})){mode="live";$("manual").hidden=false;$("live").hidden=false;$("live").textContent="Try the live forecast again";
-   $("liveMsg").innerHTML="No connection to the forecast. Using the one saved at "+stamp(liveAt)+", which may be out of date."+(again?" Trying again in about a minute.":"");render();return}
-  mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="The live forecast could not load, so the check uses the figures you enter here, not a forecast. Take them from the "+BOM+"."+(again?" Trying the forecast again in about a minute.":"");render()});
+   $("liveMsg").innerHTML=liveWhy(err)+" Using the forecast saved at "+stamp(liveAt)+", which may be out of date."+(again?" Trying again in about a minute.":"");render();return}
+  mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML=liveWhy(err)+" The live forecast did not load, so the check uses the figures you enter here, not a forecast. Take them from the "+BOM+"."+(again?" Trying the forecast again in about a minute.":"");render()});
 }
 $("live").onclick=function(){loadLive(true)};
 $("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
