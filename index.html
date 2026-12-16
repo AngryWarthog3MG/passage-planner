@@ -511,7 +511,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 :root[data-pp-theme="night"] .pp-app path.pp-route-land{stroke:#E56868}
 .pp-app path.pp-place{stroke:var(--pp-text);fill:var(--pp-panel)}
 .pp-app path.pp-pos{stroke:var(--pp-route-halo);fill:var(--pp-accent)}.pp-app path.pp-acc{stroke:var(--pp-accent);fill:var(--pp-accent)}
-.pp-app path.pp-trail{stroke:var(--pp-accent)}.pp-app path.pp-replay{stroke:var(--pp-route-halo);fill:var(--pp-text)}
+.pp-app path.pp-trail{stroke:var(--pp-accent)}.pp-app path.pp-trail-gap{stroke:var(--pp-muted)}.pp-app path.pp-replay{stroke:var(--pp-route-halo);fill:var(--pp-text)}
 .pp-app path.pp-anchor{stroke:var(--pp-text);fill:var(--pp-text)}
 .pp-app .ow{background:var(--pp-header);color:var(--pp-header-text);border:1.5px solid var(--pp-route-halo);box-shadow:none;font:600 12px/1 var(--pp-mono)}
 :root[data-pp-theme="night"] .pp-app .ow{border-color:var(--pp-control-border)}
@@ -716,7 +716,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
     <label>Position updates<select id="u_gps" data-k="gps.every"><option value="1">Every second</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option></select></label>
   </div>
   <label class="check"><input type="checkbox" id="u_wake" data-k="gps.wake"> Keep the screen on while tracking</label>
-  <p class="note" id="uwMsg">Shows where you are against the route and re-checks the rest of the trip with a fresh forecast every 30 minutes. Keep this page open while tracking. Slower position updates and letting the screen sleep save the most battery.</p>
+  <p class="note" id="uwMsg">Shows where you are against the route and re-checks the rest of the trip with a fresh forecast every 30 minutes. Tracking and the anchor alarm only work while this page is on screen: phones stop sending positions to a web page once it is in the background or the phone locks. Tick Keep the screen on for an unbroken trail.</p>
   <div id="uwTools" hidden>
     <div class="grid">
       <label>Fuel on the gauge now L<input type="number" id="u_gauge" data-k="trip.gauge" data-blank="1" min="0" inputmode="decimal" placeholder="optional"></label>
@@ -1035,31 +1035,36 @@ try{var tv0=JSON.parse(localStorage.getItem(KEY+"-terrain")||"null");if(tv0&&tv0
 function tLegKey(a,b){var p=a.lat.toFixed(4)+","+a.lon.toFixed(4),q=b.lat.toFixed(4)+","+b.lon.toFixed(4);return p<q?p+"|"+q:q+"|"+p}
 function tPtKey(lat,lon){return lat.toFixed(3)+","+lon.toFixed(3)}
 function tDest(lat,lon,brg,km){var d=km/111.32;return [lat+d*Math.cos(brg*RAD),lon+d*Math.sin(brg*RAD)/Math.cos(lat*RAD)]}
-function tLegSamples(a,b){var km=dist(a,b)*1.852,n=Math.min(60,Math.floor(km/0.2)),out=[];if(n<1)return {pts:out,step:0};var step=km/(n+1);
+function tLegSamples(a,b){var km=dist(a,b)*1.852,n=Math.min(40,Math.floor(km/0.2)),out=[];if(n<1)return {pts:out,step:0};var step=km/(n+1);
  for(var i=1;i<=n;i++){var d=i*step;if(d<0.15||km-d<0.15)continue;out.push([a.lat+(b.lat-a.lat)*d/km,a.lon+(b.lon-a.lon)*d/km])}return {pts:out,step:step}}
 function landOn(a,b){var t=TERR.legs[tLegKey(a,b)];return t&&t.land?t:null}
+var terrUsed=[],terrTimer=null;
+function terrBudget(){var now=Date.now();terrUsed=terrUsed.filter(function(u){return now-u[0]<62e3});return 400-terrUsed.reduce(function(a,u){return a+u[1]},0)}
+function terrLater(ms){if(!terrTimer)terrTimer=setTimeout(function(){terrTimer=null;terrainLoad()},ms)}
 function terrainLoad(){
- if(terrBusy||Date.now()-terrTry<60e3||S.route.length<2||(typeof navigator!=="undefined"&&navigator.onLine===false))return;
- var jobs=[],pts=[],seen={},want=[];
- for(var i=0;i<S.route.length-1&&pts.length<1200;i++){var a=S.route[i],b=S.route[i+1],k=tLegKey(a,b);want.push([(a.lat+b.lat)/2,(a.lon+b.lon)/2]);
-  if(!TERR.legs[k]&&!seen[k]){seen[k]=1;var sm=tLegSamples(a,b);jobs.push({t:"leg",k:k,at:pts.length,n:sm.pts.length,step:sm.step});pts=pts.concat(sm.pts)}}
- S.route.forEach(function(p){want.push([p.lat,p.lon])});
- want.forEach(function(p){var k=tPtKey(p[0],p[1]);if(TERR.sh[k]||seen[k]||pts.length>=1200)return;seen[k]=1;jobs.push({t:"sh",k:k,at:pts.length});
-  for(var bb=0;bb<12;bb++)for(var j=1;j<=15;j++)pts.push(tDest(p[0],p[1],bb*30,j*0.4))});
- if(!jobs.length)return;
- terrBusy=true;terrTry=Date.now();var reqs=[];
+ if(terrBusy||S.route.length<2||(typeof navigator!=="undefined"&&navigator.onLine===false))return;
+ if(Date.now()-terrTry<65e3){terrLater(66e3-(Date.now()-terrTry));return}
+ var jobs=[],pts=[],seen={},want=[],budget=terrBudget(),left=false;
+ for(var i=0;i<S.route.length-1;i++){var a=S.route[i],b=S.route[i+1],k=tLegKey(a,b);want.push([(a.lat+b.lat)/2,(a.lon+b.lon)/2]);
+  if(!TERR.legs[k]&&!seen[k]){seen[k]=1;var sm=tLegSamples(a,b);if(pts.length+sm.pts.length>budget){left=true;continue}jobs.push({t:"leg",k:k,at:pts.length,n:sm.pts.length,step:sm.step});pts=pts.concat(sm.pts)}}
+ want.push([S.route[0].lat,S.route[0].lon],[S.route[S.route.length-1].lat,S.route[S.route.length-1].lon]);
+ want.forEach(function(p){var k=tPtKey(p[0],p[1]);if(TERR.sh[k]||seen[k])return;seen[k]=1;if(pts.length+96>budget){left=true;return}jobs.push({t:"sh",k:k,at:pts.length});
+  for(var bb=0;bb<12;bb++)for(var j=1;j<=8;j++)pts.push(tDest(p[0],p[1],bb*30,j*0.75))});
+ if(!jobs.length){if(left)terrLater(15e3);return}
+ terrBusy=true;terrUsed.push([Date.now(),pts.length]);var reqs=[];
  for(var q=0;q<pts.length;q+=100){(function(sl){reqs.push(sl.length?getJ("https://api.open-meteo.com/v1/elevation?latitude="+sl.map(function(p){return p[0].toFixed(4)}).join(",")+"&longitude="+sl.map(function(p){return p[1].toFixed(4)}).join(",")).then(function(r){if(!r||!r.elevation||r.elevation.length!==sl.length)throw new Error("elevation");return r.elevation}):[])})(pts.slice(q,q+100))}
  Promise.all(reqs).then(function(parts){var el=[].concat.apply([],parts),isLand=function(v){return v!=null&&v>=LANDM};
   jobs.forEach(function(jb){
    if(jb.t==="leg"){var hit=0,mx=0,need2=jb.step<=0.3;for(var i=0;i<jb.n;i++){var v=el[jb.at+i];if(v!=null)mx=Math.max(mx,v);if(isLand(v)&&(!need2||(i>0&&isLand(el[jb.at+i-1]))||(i<jb.n-1&&isLand(el[jb.at+i+1]))))hit++}
     TERR.legs[jb.k]={land:hit>0?1:0,km:Math.round(hit*jb.step*10)/10,max:Math.round(mx)}}
-   else{var f=[],enc=1;for(var bb=0;bb<12;bb++){var fd=null;for(var j=0;j<15;j++){if(isLand(el[jb.at+bb*15+j])){fd=Math.round((j+1)*4)/10;break}}f.push(fd);if(fd===null)enc=0}
+   else{var f=[],enc=1;for(var bb=0;bb<12;bb++){var fd=null;for(var j=0;j<8;j++){if(isLand(el[jb.at+bb*8+j])){fd=(j+1)*0.75;break}}f.push(fd);if(fd===null)enc=0}
     TERR.sh[jb.k]={e:enc,f:f}}});
   var lk=Object.keys(TERR.legs),sk=Object.keys(TERR.sh);if(lk.length>300)lk.slice(0,lk.length-300).forEach(function(k){delete TERR.legs[k]});if(sk.length>300)sk.slice(0,sk.length-300).forEach(function(k){delete TERR.sh[k]});
   try{localStorage.setItem(KEY+"-terrain",JSON.stringify(TERR))}catch(e){}
-  terrBusy=false;terrTry=0;render();drawRoute();
- }).catch(function(){terrBusy=false});
+  terrBusy=false;render();drawRoute();
+ }).catch(function(){terrBusy=false;terrTry=Date.now();terrLater(66e3)});
 }
+function landPending(a,b){return !TERR.legs[tLegKey(a,b)]}
 /* enclosed water (land within 6 km in every direction): no ocean swell, chop capped by the open water upwind, wind taken midway between the over-sea and over-land forecast. Only ever lowers the numbers. */
 function shel(c,lat,lon,lw,lg){var t=TERR.sh[tPtKey(lat,lon)];if(!t||!t.e||c.wind==null)return c;
  var F=Math.max.apply(null,t.f);if(c.deg!=null){var bi=Math.round(c.deg/30)%12;F=Math.max(t.f[(bi+11)%12],t.f[bi],t.f[(bi+1)%12])}
@@ -1172,7 +1177,7 @@ function render(){
    "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+(g.v<num(S.boat.speed)?" at "+Math.round(g.v)+" kn":"")+"</span>"+
    (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · "+(g.c.shel?"no ocean swell":"swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s")+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
    (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.nm>1&&g.c.whi!=null?" The "+g.c.nm+" models put the wind between "+ws(g.c.wlo)+" and "+ws(g.c.whi)+".":"")+"</em>":"")+
-   (landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
+   (landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":landPending(g.a,g.b)?"<em>Not yet checked against land. That needs a connection and can take a minute.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
  });
  $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
  $("fuelBar").style.width=Math.min(100,E.fuel?E.need/E.fuel*100:100)+"%";$("fuelBar").style.background="var(--"+CLS[E.fl]+")";
@@ -1391,6 +1396,8 @@ $("live").onclick=function(){loadLive(true)};
 $("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
 
 /* under way */
+var hiddenAt=0,gapNext=false,lastFixT=0,pauseNote="",pauseUntil=0;
+function trackSave(){try{if(watchId===null)localStorage.removeItem(KEY+"-track");else localStorage.setItem(KEY+"-track",JSON.stringify({t:Date.now(),legIx:legIx,anchor:anchor}))}catch(e){}}
 var watchId=null,pos=null,legIx=0,lock=null,refreshT=null,prevFix=null,anchor=null,actx=null,lastBeep=0,trail=[],trailLayer=null;
 try{trail=JSON.parse(localStorage.getItem(KEY+"-trail")||"[]")||[]}catch(e){trail=[]}
 function fullPath(){var pts=S.route.slice();if(S.trip.ret&&pts.length>1)pts=pts.concat(S.route.slice(0,-1).reverse());return pts}
@@ -1404,7 +1411,11 @@ function runLegs(from,pts,i0,t,date,stopAfter){
   total+=d;t=t1;prev=q;if(i===stopAfter)t+=num(S.trip.stopH)*60}
  return {lv:lv,why:why,nodata:nodata,end:t,dist:total};
 }
-function drawTrail(){if(!map)return;if(!trailLayer)trailLayer=L.layerGroup().addTo(map);trailLayer.clearLayers();if(trail.length>1)L.polyline(trail,{className:"pp-trail",color:"#1f6feb",weight:2.5,dashArray:"2 7",interactive:false}).addTo(trailLayer)}
+function drawTrail(){if(!map)return;if(!trailLayer)trailLayer=L.layerGroup().addTo(map);trailLayer.clearLayers();if(trail.length<2)return;
+ /* a break in the trail (the page was off screen) is drawn as a thin straight join, not as recorded track */
+ var seg=[],gaps=[];trail.forEach(function(q,i){if(q[3]&&i>0){if(seg.length>1)L.polyline(seg,{className:"pp-trail",color:"#1f6feb",weight:2.5,dashArray:"2 7",interactive:false}).addTo(trailLayer);gaps.push([[trail[i-1][0],trail[i-1][1]],[q[0],q[1]]]);seg=[]}seg.push([q[0],q[1]])});
+ if(seg.length>1)L.polyline(seg,{className:"pp-trail",color:"#1f6feb",weight:2.5,dashArray:"2 7",interactive:false}).addTo(trailLayer);
+ gaps.forEach(function(g){L.polyline(g,{className:"pp-trail-gap",color:"#64748B",weight:1.5,dashArray:"1 10",interactive:false}).addTo(trailLayer)})}
 function beep(){
  if(Date.now()-lastBeep<2500)return;lastBeep=Date.now();
  try{if(actx){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.5;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.7)}}catch(e){}
@@ -1422,7 +1433,13 @@ function gpsStart(){
 function wake(){var want=watchId!==null&&(S.gps.wake||!!anchor);
  try{if(want&&!lock&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l;l.addEventListener("release",function(){lock=null})},function(){});else if(!want&&lock){lock.release();lock=null}}catch(e){}}
 function gpsChanged(){if(watchId===null)return;gpsStart();wake()}
-document.addEventListener("visibilitychange",function(){if(!document.hidden){wake();if(watchId!==null)underway()}});
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden){hiddenAt=Date.now();return}
+ wake();if(watchId===null)return;
+ /* phones stop sending positions to a web page that is not on screen, so restart the fixes and own up to the gap */
+ var away=Math.max(hiddenAt?Date.now()-hiddenAt:0,lastFixT?Date.now()-lastFixT-gpsEvery()*1000:0);hiddenAt=0;
+ if(away>60e3){gapNext=true;prevFix=null;pauseUntil=Date.now()+10*60e3;pauseNote="Tracking was paused for about "+Math.max(1,Math.round(away/60e3))+" min while this page was off screen. The gap shows as a thin straight line on the trail"+(anchor?", and the anchor alarm could not sound during it":"")+".";$("uwMsg").textContent=pauseNote+" Getting a fresh position now."}
+ gpsStart();underway()});
 function onFix(p){
  var c=p.coords,t=Date.now(),f={lat:c.latitude,lon:c.longitude,acc:c.accuracy,sog:null,cog:null};
  if(c.speed!=null&&c.speed>=0){f.sog=c.speed*1.94384;if(c.heading!=null&&!isNaN(c.heading))f.cog=c.heading}
@@ -1430,8 +1447,8 @@ function onFix(p){
  else if(pos){f.sog=pos.sog;f.cog=pos.cog}
  if(f.cog===null&&prevFix&&dist(prevFix,f)>0.005)f.cog=bearing(prevFix,f);
  if(!prevFix||t-prevFix.t>10000)prevFix={lat:f.lat,lon:f.lon,t:t};
- pos=f;var last=trail[trail.length-1];
- if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02){trail.push([Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t]);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}if(!document.hidden)drawTrail()}
+ pos=f;lastFixT=t;var last=trail[trail.length-1];
+ if(!last||dist(f,{lat:last[0],lon:last[1]})>0.02||gapNext){var tp=[Math.round(f.lat*1e5)/1e5,Math.round(f.lon*1e5)/1e5,t];if(gapNext&&last)tp.push(1);gapNext=false;trail.push(tp);$("replayBtn").hidden=trail.length<2;if(trail.length>3000)trail.shift();try{localStorage.setItem(KEY+"-trail",JSON.stringify(trail))}catch(e){}if(!document.hidden)drawTrail()}
  anchorCheck();
  /* redraw at most every two seconds, and not at all while the page is in the background */
  if(!document.hidden&&t-lastUi>1900){lastUi=t;underway()}
@@ -1444,24 +1461,30 @@ function anchorCheck(){
  else{msg.className="go";msg.textContent="Anchor holding. "+Math.round(am)+" m from where you set it, radius "+anchor.r+" m."}
 }
 function stopTrack(){
- gpsStop();watchId=null;pos=null;prevFix=null;anchor=null;clearInterval(refreshT);wake();
+ gpsStop();watchId=null;pos=null;prevFix=null;anchor=null;clearInterval(refreshT);wake();trackSave();
  if(posLayer)posLayer.clearLayers();$("uw").hidden=true;$("uwTools").hidden=true;$("skipBtn").hidden=true;$("anchorMsg").hidden=true;
  $("trackBtn").textContent="Start tracking my position";$("anchorBtn").textContent="Set anchor alarm here";$("uwMsg").textContent="Tracking stopped. Your trail stays on the map until you clear it.";mayday();
 }
-$("trackBtn").onclick=function(){
- if(watchId!==null){stopTrack();return}
+function startTrack(resume){
  if(!navigator.geolocation){$("uwMsg").textContent="This browser cannot share your position.";return}
- legIx=0;lastUi=0;$("uwMsg").textContent="Waiting for a position fix…";this.textContent="Stop tracking";
- gpsStart();wake();
- refreshT=setInterval(function(){if(mode==="live"&&!document.hidden)loadLive(true)},30*60e3);
-};
-$("skipBtn").onclick=function(){legIx++;underway()};
+ if(!resume)legIx=0;lastUi=0;$("trackBtn").textContent="Stop tracking";
+ $("uwMsg").textContent=(resume?"Tracking picked up again after the page was closed. ":"")+"Waiting for a position fix… Tracking only runs while this page is on screen"+(S.gps.wake?".":": tick Keep the screen on, or the trail will have gaps whenever the phone locks.");
+ gpsStart();wake();trackSave();
+ clearInterval(refreshT);refreshT=setInterval(function(){if(mode==="live"&&!document.hidden)loadLive(true)},30*60e3);
+}
+$("trackBtn").onclick=function(){if(watchId!==null){stopTrack();return}startTrack(false)};
+/* if the phone closed the page mid-trip, carry on tracking when it is reopened (within 4 hours) */
+try{var tk0=JSON.parse(localStorage.getItem(KEY+"-track")||"null");if(tk0&&Date.now()-tk0.t<4*3600e3){legIx=tk0.legIx||0;anchor=tk0.anchor||null;gapNext=true;pauseUntil=Date.now()+10*60e3;pauseNote="Tracking picked up again after the page was closed, about "+Math.max(1,Math.round((Date.now()-tk0.t)/60e3))+" min without positions.";if(anchor)$("anchorBtn").textContent="Turn anchor alarm off";startTrack(true);
+  if(anchor)document.addEventListener("click",function rearm(){document.removeEventListener("click",rearm);try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}})}
+ else if(tk0)localStorage.removeItem(KEY+"-track")}catch(e){}
+setInterval(function(){if(watchId!==null)trackSave()},60e3);
+$("skipBtn").onclick=function(){legIx++;trackSave();underway()};
 $("trailBtn").onclick=function(){trail=[];try{localStorage.removeItem(KEY+"-trail")}catch(e){}drawTrail()};
 $("anchorBtn").onclick=function(){
- if(anchor){anchor=null;this.textContent="Set anchor alarm here";$("anchorMsg").hidden=true;gpsChanged();underway();return}
+ if(anchor){anchor=null;this.textContent="Set anchor alarm here";$("anchorMsg").hidden=true;gpsChanged();trackSave();underway();return}
  if(!pos)return;
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}
- anchor={lat:pos.lat,lon:pos.lon,r:num($("u_rad").value)||50};this.textContent="Turn anchor alarm off";gpsChanged();underway();
+ anchor={lat:pos.lat,lon:pos.lon,r:num($("u_rad").value)||50};this.textContent="Turn anchor alarm off";gpsChanged();trackSave();underway();
 };
 function underway(){
  if(!pos||watchId===null)return;
@@ -1500,7 +1523,7 @@ function underway(){
  if(S.trip.date===date){var P=plan(date,toMin(S.trip.time)),g=P.legs[legIx];if(g){var f=Math.max(0,Math.min(1,1-dn/(g.d||1))),dlt=Math.round(now-(g.t0+f*(g.t1-g.t0)));
   h+=kv("Against your plan",Math.abs(dlt)<3?"On time":Math.abs(dlt)+" min "+(dlt>0?"behind":"ahead"))}}
  h+=kv(multi?"Arriving":"Back at the ramp",hm(R.end)+(multi?" at "+esc(name(pts[turn]))+", staying over":S.trip.ret&&legIx<turn?" with the planned stop":" if you go now"))+fuelRow;
- $("uwKv").innerHTML=h+here;$("uwMsg").textContent="Tracking. Updated "+hm(now)+". Forecast refreshes every 30 minutes.";
+ $("uwKv").innerHTML=h+here;$("uwMsg").textContent=(pauseNote&&Date.now()<pauseUntil?pauseNote+" ":"")+"Tracking. Updated "+hm(now)+". Forecast refreshes every 30 minutes.";
 }
 
 /* offline: keep the page, map views and last forecast on the phone */
