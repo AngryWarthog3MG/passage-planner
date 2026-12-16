@@ -685,6 +685,10 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 .pp-app #uwAlert:not([hidden]){font-weight:600}
 .pp-app path.pp-mob{stroke:var(--pp-text)}
 .pp-app #rampNote{font:400 16px/22px var(--pp-font);background:var(--pp-panel)}
+
+body.pp-app[data-tab="underway"] [data-panel="plan underway"]{display:none}
+.pp-app #mapHere:empty{display:none}
+.pp-app #mapHere #map{height:clamp(240px,38dvh,400px)}
 </style>
 </head>
 <body class="pp-app">
@@ -751,6 +755,8 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
   <p id="mobMsg" hidden></p>
   <p id="uwAlert" hidden></p>
   <div class="row"><button id="trackBtn" type="button">Start tracking my position</button><button id="skipBtn" type="button" hidden>Skip to next leg</button><button id="replayBtn" type="button" hidden>Replay my trail</button></div>
+  <div id="mapHere"></div>
+  <div class="row" id="followRow" hidden><button id="followBtn" type="button">Centre the map on me</button></div>
   <div class="grid">
     <label>Position updates<select id="u_gps" data-k="gps.every"><option value="1">Every second</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option></select></label>
   </div>
@@ -1393,13 +1399,15 @@ function addPt(pt){if(S.route.length>=12){toast("Twelve waypoints is the limit h
 function initMap(){
  if(!window.L){$("map").innerHTML='<p class="note" style="padding:12px">The map could not load. Check your connection and reload. Everything below still works for the saved route.</p>';return}
  map=L.map("map",{zoomSnap:0.25});
+map.on("dragstart",function(){if(CUR==="underway"&&watchId!==null){follow=false;$("followRow").hidden=false}});
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"pp-base",maxZoom:17,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  L.tileLayer("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",{className:"pp-marks",maxZoom:17,attribution:'sea marks &copy; <a href="https://www.openseamap.org">OpenSeaMap</a>'}).addTo(map);
  map.fitBounds(VIEWS[S.view]);
  var pts=[];for(var la=-31.25;la>-32.75;la-=0.01){var l4=line4(la);if(l4!==null)pts.push([la,l4])}
  L.polyline(pts,{className:"pp-l4",color:"#51657a",weight:1.5,dashArray:"6 5",interactive:false}).addTo(map);
  PLACES.forEach(function(p){L.circleMarker([p.lat,p.lon],{className:"pp-place",radius:6,color:"#14283a",weight:2,fillColor:"#ffffff",fillOpacity:1,bubblingMouseEvents:false}).addTo(map).bindTooltip(p.n).on("click",function(){addPt({lat:p.lat,lon:p.lon,n:p.n})})});
- map.on("click",function(e){var snap=null,best=18;PLACES.forEach(function(p){var d=map.latLngToContainerPoint([p.lat,p.lon]).distanceTo(e.containerPoint);if(d<best){best=d;snap=p}});
+ map.on("click",function(e){if(CUR==="underway")return; /* no accidental waypoints while under way */
+ var snap=null,best=18;PLACES.forEach(function(p){var d=map.latLngToContainerPoint([p.lat,p.lon]).distanceTo(e.containerPoint);if(d<best){best=d;snap=p}});
   addPt(snap?{lat:snap.lat,lon:snap.lon,n:snap.n}:{lat:e.latlng.lat,lon:e.latlng.lng})});
  routeLayer=L.layerGroup().addTo(map);posLayer=L.layerGroup().addTo(map);
 }
@@ -1409,7 +1417,7 @@ function drawRoute(){
  if(S.route.length>1){var rll=S.route.map(function(p){return [p.lat,p.lon]});L.polyline(rll,{className:"pp-route-halo",color:"#ffffff",weight:7,interactive:false}).addTo(routeLayer);L.polyline(rll,{className:"pp-route",color:col,weight:4,interactive:false}).addTo(routeLayer);for(var li=0;li<S.route.length-1;li++)if(landOn(S.route[li],S.route[li+1]))L.polyline([rll[li],rll[li+1]],{className:"pp-route-land",color:"#AD241D",weight:5,dashArray:"2 9",lineCap:"round",interactive:false}).addTo(routeLayer)}
  if(pnr)L.marker([pnr.lat,pnr.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:'<span class="pnr"></span>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(routeLayer);
  S.route.forEach(function(p,i){
-  var m=L.marker([p.lat,p.lon],{draggable:true,keyboard:false,title:name(p),icon:L.divIcon({className:"",html:'<span class="wpw"><span class="wp">'+(i+1)+"</span></span>",iconSize:[44,44],iconAnchor:[22,22]})}).addTo(routeLayer);
+  var m=L.marker([p.lat,p.lon],{draggable:CUR!=="underway",keyboard:false,title:name(p),icon:L.divIcon({className:"",html:'<span class="wpw"><span class="wp">'+(i+1)+"</span></span>",iconSize:[44,44],iconAnchor:[22,22]})}).addTo(routeLayer);
   m.on("dragend",function(){var ll=m.getLatLng();S.route[i]={lat:Math.round(ll.lat*1e4)/1e4,lon:Math.round(ll.lng*1e4)/1e4};changed()});
  });
 }
@@ -1506,7 +1514,7 @@ $("live").onclick=function(){loadLive(true)};
 $("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
 
 /* under way */
-var hiddenAt=0,gapNext=false,lastFixT=0,pauseNote="",pauseUntil=0,mob=null,mobWant=false,mobArm=0,sess=null,uwPrev=null,uwAlertUntil=0;
+var follow=true,hiddenAt=0,gapNext=false,lastFixT=0,pauseNote="",pauseUntil=0,mob=null,mobWant=false,mobArm=0,sess=null,uwPrev=null,uwAlertUntil=0;
 function trackSave(){try{if(watchId===null)localStorage.removeItem(KEY+"-track");else localStorage.setItem(KEY+"-track",JSON.stringify({t:Date.now(),legIx:legIx,anchor:anchor,mob:mob,sess:sess}))}catch(e){}}
 var watchId=null,pos=null,legIx=0,lock=null,refreshT=null,prevFix=null,anchor=null,actx=null,lastBeep=0,trail=[],trailLayer=null;
 try{trail=JSON.parse(localStorage.getItem(KEY+"-trail")||"[]")||[]}catch(e){trail=[]}
@@ -1592,7 +1600,7 @@ function stopTrack(){
 function startTrack(resume){
  if(!navigator.geolocation){$("uwMsg").textContent="This browser cannot share your position.";return}
  if(!resume){legIx=0;sess={t0:Date.now(),nm:0,mv:0,top:0,p:null,pt:0,gap:false};try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}}else if(sess)sess.gap=true;
- lastUi=0;$("trackBtn").textContent="Stop tracking";
+ lastUi=0;follow=true;$("followRow").hidden=true;$("trackBtn").textContent="Stop tracking";
  $("uwMsg").textContent=(resume?"Tracking picked up again after the page was closed. ":"")+"Waiting for a position fix… Tracking only runs while this page is on screen"+(S.gps.wake?".":": tick Keep the screen on, or the trail will have gaps whenever the phone locks.");
  gpsStart();wake();trackSave();
  clearInterval(refreshT);refreshT=setInterval(function(){if(mode==="live"&&!document.hidden)loadLive(true)},30*60e3);
@@ -1636,6 +1644,7 @@ function underway(){
   if(anchor)L.circle([anchor.lat,anchor.lon],{className:"pp-anchor",radius:anchor.r,color:"#b3261e",weight:2,dashArray:"4 4",fillOpacity:.06,interactive:false}).addTo(posLayer);
   L.circle([pos.lat,pos.lon],{className:"pp-acc",radius:Math.min(pos.acc||0,500),color:"#1f6feb",weight:1,fillOpacity:.12,interactive:false}).addTo(posLayer);
   L.circleMarker([pos.lat,pos.lon],{className:"pp-pos",radius:7,color:"#ffffff",weight:2,fillColor:"#1f6feb",fillOpacity:1,interactive:false}).addTo(posLayer)}
+ if(follow&&CUR==="underway"&&map)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),14),{animate:false});
  $("uw").hidden=false;$("uwTools").hidden=false;mayday();
  anchorCheck();
  var here=kv("Your position",dmm(pos.lat,"N","S")+" "+dmm(pos.lon,"E","W"))+kv("Fix accuracy","±"+Math.round(pos.acc||0)+" m");
@@ -2134,11 +2143,14 @@ drawLog();
 
 /* tabs */
 var TABS=["plan","weather","underway","checks","setup"];
+var mapHome=$("map").parentNode,mapNext=$("map").nextSibling;
+function placeMap(t){var m=$("map");if(t==="underway"){if(m.parentNode!==$("mapHere"))$("mapHere").appendChild(m)}else if(m.parentNode!==mapHome)mapHome.insertBefore(m,mapNext)}
+$("followBtn").onclick=function(){follow=true;$("followRow").hidden=true;if(map&&pos){map.stop();underway()}if(map&&pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),14),{animate:false})};
 function showTab(first){
  var t=(location.hash||"").slice(1);if(TABS.indexOf(t)<0)t="plan";CUR=t;
  document.querySelectorAll("[data-panel]").forEach(function(p){p.classList.toggle("off",p.dataset.panel.split(" ").indexOf(t)<0)});
  document.querySelectorAll("nav.tabs a").forEach(function(a){if(a.getAttribute("href")==="#"+t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- document.body.dataset.tab=t;if(map)map.invalidateSize();window.scrollTo(0,0);if(first!==true)render();
+ document.body.dataset.tab=t;placeMap(t);if(map){map.invalidateSize();drawRoute();if(t==="underway"&&pos&&follow)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),14),{animate:false})}window.scrollTo(0,0);if(first!==true)render();
 }
 window.addEventListener("hashchange",function(){showTab()});
 var firstRun=false;try{firstRun=!localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"-setup")&&!/^#t=/.test(location.hash||"")}catch(e){}
