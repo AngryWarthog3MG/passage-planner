@@ -650,6 +650,30 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 .pp-app .kv.one .tile b{text-align:left}
 .pp-app #goT{display:block;margin:2px 0 0}
 .pp-app .chart text.thl{paint-order:stroke;stroke:var(--pp-panel);stroke-width:3px;stroke-linejoin:round}
+
+/* ---------- fold-away help and sections ---------- */
+.pp-app details.help{margin:0}
+.pp-app details.help>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 14px/20px var(--pp-font);color:var(--pp-accent)}
+.pp-app details.help>summary::-webkit-details-marker{display:none}
+.pp-app details.help>summary::before{content:"?";display:inline-grid;place-items:center;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font:700 12px/1 var(--pp-font)}
+.pp-app details.help[open]>summary{color:var(--pp-muted)}
+.pp-app details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.pp-app details.fold>summary::-webkit-details-marker{display:none}
+.pp-app details.fold>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--pp-muted);border-bottom:2px solid var(--pp-muted);transform:rotate(45deg);margin:0 6px 4px 0;flex:none}
+.pp-app details.fold[open]>summary::after{transform:rotate(-135deg);margin:4px 6px 0 0}
+.pp-app details.fold[open]>summary{margin-bottom:12px}
+.pp-app details.fold>*+*{margin-top:12px}
+.pp-app #verdict details.more{margin:12px 0 0;padding:0 12px}
+.pp-app #verdict #logRow{padding:0 0 12px}
+/* ---------- five days ahead ---------- */
+.pp-app #fdDays{display:grid;gap:8px}
+.pp-app .fdrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;width:100%;min-height:56px;padding:8px 12px;text-align:left;background:var(--pp-panel);border:1px solid var(--pp-control-border);border-radius:8px;color:var(--pp-text)}
+.pp-app .fdrow.on{background:var(--pp-selected);color:var(--pp-on-selected);border:2px solid var(--pp-text)}
+.pp-app .fdd{font:600 16px/22px var(--pp-font)}
+.pp-app .fdt{grid-column:1/-1;font:400 14px/20px var(--pp-font);color:var(--pp-muted)}
+.pp-app .fdrow.on .fdt{color:var(--pp-on-selected)}
+.pp-app .chart .fdn{fill:var(--pp-text);opacity:.045}
+.pp-app #fdRead{min-height:40px}
 </style>
 </head>
 <body class="pp-app">
@@ -668,7 +692,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
   <p class="note" id="vConf"></p>
   <ul id="vWhy"></ul>
   <div id="fixes"></div>
-  <div class="row" id="logRow"><button id="logGo" type="button">Log it: going</button><button id="logNo" type="button">Log it: not going</button><span class="note" id="logMsg"></span></div>
+  <details class="more" id="logFold"><summary>Log this decision</summary><div class="row" id="logRow"><button id="logGo" type="button">Log it: going</button><button id="logNo" type="button">Log it: not going</button><span class="note" id="logMsg"></span></div></details>
 </section>
 </div>
 <div data-panel="plan underway">
@@ -770,9 +794,10 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
   
 </section>
 <section>
-  <h2>Leg by leg</h2>
+  <details class="fold"><summary><h2>Leg by leg</h2></summary>
   <div id="ramp" class="kv one"></div>
   <div id="legs"></div>
+  </details>
 </section>
 </div>
 <div data-panel="weather" class="off">
@@ -816,17 +841,26 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
   <div id="obs" class="kv"></div>
   <p class="note" id="obsNote"></p>
 </section>
-<section>
-  <h2>Wind and gusts</h2>
-  <p class="read" id="tread"></p>
-  <div id="tline" class="chart"></div>
-  <p class="note" id="tnote"></p>
+<section id="fdSec">
+  <h2>Next 5 days</h2>
+  <p class="note" id="fdMsg"></p>
+  <p class="read" id="fdRead"></p>
+  <div id="fdw" class="chart"></div>
+  <div id="fds" class="chart"></div>
+  <div id="fdDays"></div>
+  <details class="help"><summary>How to read this</summary><p class="note">Hour by hour at the first leg of your route, from the same forecast as the verdict. Top chart is wind (solid) and gusts (dashed), bottom is sea (solid) and swell (dashed), each against your limits. The shaded strip is your planned trip. Each day's line gives the longest daylight stretch inside your wind and sea limits. Tap a day to plan for it, and drag a chart to read any hour. The forecast gets less reliable the further out it is.</p></details>
 </section>
 <section>
-  <h2>Sea and swell</h2>
+  <h2>Trip day: wind and gusts</h2>
+  <p class="read" id="tread"></p>
+  <div id="tline" class="chart"></div>
+  <details class="help"><summary>How to read this chart</summary><p class="note" id="tnote"></p></details>
+</section>
+<section>
+  <h2>Trip day: sea and swell</h2>
   <p class="read" id="sread"></p>
   <div id="sline" class="chart"></div>
-  <p class="note">Sea is the wind chop, swell the long rolling wave. Dashed lines are your marginal limits. Drag to read any time.</p>
+  <details class="help"><summary>How this works</summary><p class="note">Sea is the wind chop, swell the long rolling wave. Dashed lines are your marginal limits. Drag to read any time.</p></details>
 </section>
 <section>
   <h2>Tide, moon and light</h2>
@@ -857,7 +891,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
   <h2>Safety gear</h2>
   <p class="note" id="gearLead"></p>
   <ul id="gear"></ul>
-  <p class="note">From the WA Department of Transport rules for registrable vessels 4.8 m and longer. Distances here are measured from the mainland on a schematic coastline, so treat them as approximate. <a href="https://www.transport.wa.gov.au/safetyequipment">Check the current rules</a>.</p>
+  <details class="help"><summary>How this works</summary><p class="note">From the WA Department of Transport rules for registrable vessels 4.8 m and longer. Distances here are measured from the mainland on a schematic coastline, so treat them as approximate. <a href="https://www.transport.wa.gov.au/safetyequipment">Check the current rules</a>.</p></details>
 </section>
 <section>
   <h2>Shore contact</h2>
@@ -904,7 +938,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
       <label>Rego or call sign<input type="text" id="b_rego" data-k="boat.rego" placeholder="optional"></label>
       <label>Show wind speed in<select id="b_units" data-k="units"><option value="kn">Knots</option><option value="kmh">km/h</option><option value="ms">m/s</option></select></label>
     </div>
-    <p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p>
+    <details class="help"><summary>How this works</summary><p class="note">Length and the 95 L tank are the published figures for the 520 Ocean Spirit. Cruise speed, fuel burn and draft are placeholders. Put in your own numbers from the gauge.</p></details>
   </div>
 </section>
 <section>
@@ -922,7 +956,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
       <label>Short swell under s<input type="number" id="l_p" data-k="lim.p" inputmode="decimal"></label>
     </div>
     <div class="row"><button id="suggest" type="button">Suggest limits for this hull length</button></div>
-    <p class="note">These are rule-of-thumb starting points for a 5 m class aluminium boat, not official figures. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p>
+    <details class="help"><summary>How this works</summary><p class="note">These are rule-of-thumb starting points for a 5 m class aluminium boat, not official figures. Swell over 1 m with a period shorter than the short-swell value is marked one step worse. Set them to what you and the boat are comfortable in.</p></details>
   </div>
 </section>
 <section>
@@ -932,7 +966,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
 </section>
 <section>
   <h2>Backup and setup</h2>
-  <p class="note">Everything you enter lives only in this browser on this device. A backup file holds your boats, routes, marks, dates and trip log.</p>
+  <details class="help"><summary>How this works</summary><p class="note">Everything you enter lives only in this browser on this device. A backup file holds your boats, routes, marks, dates and trip log.</p></details>
   <div class="row"><button id="bkOut" type="button">Save a backup file</button><button id="bkIn" type="button">Restore from a backup</button><button id="setupAgain" type="button">Run setup again</button></div>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="note" id="bkMsg"></p>
@@ -1264,7 +1298,7 @@ function render(){
  var fx=CUR==="plan"?fixes(E):[];
  $("vSum").textContent=summary(E,fx);$("vConf").textContent=P.legs.length?confidence(E):"";
  $("fixes").innerHTML=fx.length?"<b>What would make this a go</b>"+fx.map(function(f){return '<button type="button" data-fix="'+esc(JSON.stringify(f.set))+'">'+esc(f.text)+"</button>"}).join(""):"";
- if(CUR==="weather"){charts(E);week();astro(E)}
+ if(CUR==="weather"){charts(E);fiveDay(E);week();astro(E)}
  terrainLoad();
  if(CUR==="checks")season();if(CUR==="plan")grid();drawRoute();underway();if(GO.on)goDraw();else drawMarks();save();
 }
@@ -1653,6 +1687,57 @@ function scrub(min){
 ["tline","sline"].forEach(function(id){var box=$(id),mv=function(e){var sv=box.querySelector("svg");if(!sv)return;var b=sv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*340;scrub(240+(px-26)/(340-26-40)*960)};
  box.addEventListener("pointermove",mv);box.addEventListener("pointerdown",mv);
  box.addEventListener("keydown",function(e){if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();CH.at=Math.max(240,Math.min(1200,(CH.at||720)+(e.key==="ArrowLeft"?-30:30)));scrub(CH.at)})});
+/* five days ahead at the first leg: wind and gusts, then sea and swell, hour by hour */
+var FD={rows:[],wt:0,st:0,d0:""};
+function wxWord(c){return c==null?"":c===0?"Clear":c<=2?"Partly cloudy":c===3?"Cloudy":c<=48?"Fog":c<=57?"Drizzle":c<=67?"Rain":c<=77?"Snow":c<=82?"Showers":c<=86?"Snow showers":"Storms"}
+function fdSvg(o){
+ var W=340,H=o.H,L=26,R=8,T=14,B=30,rows=FD.rows.filter(function(r){return r.c}),x=function(h){return L+h/120*(W-L-R)},y=function(v){return T+(1-v/o.top)*(H-T-B)},f1=function(v){return v.toFixed(1)},s="",pl=function(fn){return rows.map(function(r){return f1(x(r.h))+","+f1(y(fn(r.c)))}).join(" ")};
+ for(var d=0;d<5;d++){if(d%2)s+='<rect class="fdn" x="'+f1(x(d*24))+'" y="'+T+'" width="'+f1(x(24)-x(0))+'" height="'+(H-T-B)+'"/>';
+  s+='<text class="nm" x="'+f1(x(d*24+12))+'" y="'+(H-8)+'" text-anchor="middle">'+dayLabel(addDays(FD.d0,d))+"</text>";if(d)s+='<line class="ax" x1="'+f1(x(d*24))+'" x2="'+f1(x(d*24))+'" y1="'+T+'" y2="'+(H-B+5)+'"/>'}
+ if(o.trip)s+='<rect class="band" x="'+f1(x(o.trip[0]))+'" y="'+T+'" width="'+f1(Math.max(1.5,x(o.trip[1])-x(o.trip[0])))+'" height="'+(H-T-B)+'"/><rect class="bar" x="'+f1(x(o.trip[0]))+'" y="'+(T-4)+'" width="'+f1(Math.max(1.5,x(o.trip[1])-x(o.trip[0])))+'" height="3" rx="1.5"/>';
+ for(var v=0;v<=o.top+1e-9;v+=o.step)s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+f1(y(v))+'" y2="'+f1(y(v))+'"/><text x="'+(L-4)+'" y="'+f1(y(v)+3)+'" text-anchor="end">'+(o.step<1?v.toFixed(1):v)+"</text>";
+ (o.lines||[]).forEach(function(l){if(l[0]<=o.top){var ly=y(l[0]);s+='<line class="'+l[1]+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+f1(ly)+'" y2="'+f1(ly)+'"/><text class="thl" x="'+(L+4)+'" y="'+f1(ly-T<14?ly+12:ly-4)+'">'+l[2]+"</text>"}});
+ s+='<polyline class="b" points="'+pl(o.b)+'"/><polyline class="a" points="'+pl(o.a)+'"/>';
+ s+='<g class="scrub" visibility="hidden"><line class="cur" y1="'+T+'" y2="'+(H-B)+'"/><circle class="db" r="4"/><circle class="da" r="4"/></g>';
+ return '<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+o.label+'" tabindex="0">'+s+"</svg>";
+}
+function fiveDay(E){
+ var P=E.P,wb=$("fdw"),sb=$("fds"),days=$("fdDays"),msg=$("fdMsg");FD.rows=[];FD.d0=perth(0);
+ var blank=function(t){wb.innerHTML=sb.innerHTML=days.innerHTML="";$("fdRead").textContent="";msg.textContent=t};
+ if(!P.legs.length){blank("Add a route on the Plan tab to see the next five days there.");return}
+ if(mode!=="live"){blank("The five-day outlook needs the live forecast. Load it under Conditions.");return}
+ var g=P.legs[0],la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2,Lr=live[liveKey(la,lo)],n=0;
+ for(var d=0;d<5;d++)for(var h=0;h<24;h++){var c=condAt(la,lo,h*60,addDays(FD.d0,d));if(c)n++;FD.rows.push({h:d*24+h,d:d,hr:h,c:c})}
+ if(n<24){blank("No forecast loaded for the next five days yet.");return}
+ var f=S.trip.crew?0.8:1,w1=uconv(num(S.lim.w1)*f),w2=uconv(num(S.lim.w2)*f),mx=0,st=0;
+ FD.rows.forEach(function(r){if(!r.c)return;mx=Math.max(mx,uconv(r.c.gust||0),uconv(r.c.wind));st=Math.max(st,r.c.sea,r.c.swell)});
+ var top=Math.max(mx,w2)*1.12,step=top<=14?2:top<=32?5:top<=64?10:20;top=Math.ceil(top/step)*step;FD.wt=top;
+ st=Math.max(st,num(S.lim.z1)*f,num(S.lim.s1)*f)*1.15;var sstep=st<=1.2?0.2:st<=3?0.5:1;st=Math.ceil(st/sstep)*sstep;FD.st=st;
+ var td=Math.round((Date.parse(S.trip.date+"T00:00:00Z")-Date.parse(FD.d0+"T00:00:00Z"))/864e5),trip=td>=0&&td<5?[Math.min(120,td*24+P.start/60),Math.min(120,td*24+P.end/60)]:null;
+ wb.innerHTML=fdSvg({H:230,top:top,step:step,trip:trip,label:"Wind and gusts over the next five days against your limits",a:function(c){return uconv(c.wind)},b:function(c){return uconv(c.gust!=null?c.gust:c.wind)},lines:[[w1,"th","Wind: marginal above "+ws(num(S.lim.w1)*f)],[w2,"th","Wind: no-go above "+ws(num(S.lim.w2)*f)]]});
+ sb.innerHTML=fdSvg({H:200,top:st,step:sstep,trip:trip,label:"Sea and swell over the next five days against your limits",a:function(c){return c.sea},b:function(c){return c.swell},lines:[[num(S.lim.s1)*f,"la","Sea: marginal above "+r1(num(S.lim.s1)*f)+" m"],[num(S.lim.z1)*f,"lb","Swell: marginal above "+r1(num(S.lim.z1)*f)+" m"]]});
+ /* one line per day: the longest daylight run inside the wind and sea limits, and the day's peaks */
+ var hd="";for(d=0;d<5;d++){var date=addDays(FD.d0,d),rs=FD.rows.filter(function(r){return r.d===d&&r.hr>=5&&r.hr<=19&&r.c}),best=0,bs=-1,run=0,rs0=-1,any1=false,pw=null,pg=0,ps=0,pz=0,pp=null,tmp=null,code=null;
+  rs.forEach(function(r){var lv=rate(r.c).lv;if(lv<2)any1=true;if(lv===0){if(!run)rs0=r.hr;run++;if(run>best){best=run;bs=rs0}}else run=0;
+   if(!pw||r.c.wind>pw.wind)pw=r.c;pg=Math.max(pg,r.c.gust||0);ps=Math.max(ps,r.c.sea);pz=Math.max(pz,r.c.swell);if(r.c.pop!=null)pp=Math.max(pp||0,r.c.pop);if(r.c.code!=null&&(code===null||r.c.code>code))code=r.c.code;
+   if(Lr&&Lr.temp){var ti=Lr.time.indexOf(date+"T"+hh(r.hr));if(ti>=0&&Lr.temp[ti]!=null)tmp=Math.max(tmp===null?-99:tmp,Lr.temp[ti])}});
+  if(!rs.length){hd+='<div class="fdrow"><span class="fdd">'+dayLabel(date)+'</span><span class="pill none">No forecast</span></div>';continue}
+  var cls=best>=3?"go":any1?"warn":"stop",word=best>=3?"Good window":best>=1?"Short window":any1?"Marginal at best":"Outside limits",win=best>=1?"Inside limits "+hh(bs)+" to "+hh(bs+best)+".":"No daylight hour inside your limits.";
+  hd+='<button type="button" class="fdrow'+(date===S.trip.date?" on":"")+'" data-fd="'+date+'" aria-pressed="'+(date===S.trip.date)+'"><span class="fdd">'+dayLabel(date)+(d===0?" · today":"")+(date===S.trip.date?" · trip day":"")+'</span><span class="pill '+cls+'">'+word+'</span>'+
+   '<span class="fdt">'+win+" Wind to "+ws(pw.wind)+" "+DIRS[Math.round(pw.deg/22.5)%16]+", gusts "+ws(pg)+". Sea "+r1(ps)+" m"+(pz>0?", swell "+r1(pz)+" m":"")+"."+(code!=null?" "+wxWord(code):"")+(pp!=null?", rain "+Math.round(pp)+"%":"")+(tmp!==null?", "+Math.round(tmp)+"°C":"")+".</span></button>"}
+ days.innerHTML=hd;msg.textContent="Wind, then sea, at the first leg of your route. Drag a chart to read any hour, or tap a day below to plan for it.";
+ fdScrub(trip?Math.round(trip[0]):Math.min(119,new Date(Date.now()+8*3600e3).getUTCHours()));
+}
+function fdScrub(h){
+ var rows=FD.rows.filter(function(r){return r.c});if(rows.length<2)return;var r=rows.reduce(function(b,q){return Math.abs(q.h-h)<Math.abs(b.h-h)?q:b},rows[0]),c=r.c,xx=26+r.h/120*(340-26-8);
+ var put=function(box,top,H,va,vb){var g=box.querySelector(".scrub");if(!g)return;var yy=function(v){return 14+(1-v/top)*(H-14-30)};g.setAttribute("visibility","visible");var ln=g.querySelector(".cur");ln.setAttribute("x1",xx);ln.setAttribute("x2",xx);var da=g.querySelector(".da"),db=g.querySelector(".db");da.setAttribute("cx",xx);da.setAttribute("cy",yy(va));db.setAttribute("cx",xx);db.setAttribute("cy",yy(vb))};
+ put($("fdw"),FD.wt,230,uconv(c.wind),uconv(c.gust!=null?c.gust:c.wind));put($("fds"),FD.st,200,c.sea,c.swell);
+ $("fdRead").textContent=dayLabel(addDays(FD.d0,r.d))+" "+hh(r.hr)+"   "+ws(c.wind)+" "+DIRS[Math.round(c.deg/22.5)%16]+", gusts "+ws(c.gust)+"   sea "+r1(c.sea)+" m"+(c.shel?", no ocean swell":", swell "+r1(c.swell)+" m"+(c.per?" at "+Math.round(c.per)+" s":""))+(c.pop!=null?"   rain "+Math.round(c.pop)+"%":"");
+}
+["fdw","fds"].forEach(function(id){var box=$(id),mv=function(e){var sv=box.querySelector("svg");if(!sv)return;var b=sv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*340;FD.at=Math.max(0,Math.min(119,Math.round((px-26)/(340-26-8)*120)));fdScrub(FD.at)};
+ box.addEventListener("pointermove",mv);box.addEventListener("pointerdown",mv);
+ box.addEventListener("keydown",function(e){if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();FD.at=Math.max(0,Math.min(119,(FD.at==null?12:FD.at)+(e.key==="ArrowLeft"?-1:1)));fdScrub(FD.at)})});
+$("fdDays").addEventListener("click",function(e){var b=e.target.closest("[data-fd]");if(!b)return;S.trip.date=b.getAttribute("data-fd");$("t_date").value=S.trip.date;save();changed()});
 /* every saved route against the next seven days: each square is the best departure hour that day */
 function week(){
  var rs=store("-routes"),box=$("week"),msg=$("weekMsg");
