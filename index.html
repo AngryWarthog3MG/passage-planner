@@ -781,7 +781,7 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
   <p class="note" id="liveMsg">Check the <a href="http://www.bom.gov.au/marine/">BoM marine forecast and warnings</a> before you leave.</p>
   <p class="note" id="breeze" hidden></p>
   <div id="manualBox">
-  <p id="condTag">Example conditions. Replace with the forecast for your day.</p>
+  <p id="condTag">Example figures, not used for the verdict. Enter the forecast for your day to get one.</p>
   <fieldset>
     <legend>Before the change</legend>
     <div class="grid">
@@ -1038,11 +1038,12 @@ function tDest(lat,lon,brg,km){var d=km/111.32;return [lat+d*Math.cos(brg*RAD),l
 function tLegSamples(a,b){var km=dist(a,b)*1.852,n=Math.min(40,Math.floor(km/0.2)),out=[];if(n<1)return {pts:out,step:0};var step=km/(n+1);
  for(var i=1;i<=n;i++){var d=i*step;if(d<0.15||km-d<0.15)continue;out.push([a.lat+(b.lat-a.lat)*d/km,a.lon+(b.lon-a.lon)*d/km])}return {pts:out,step:step}}
 function landOn(a,b){var t=TERR.legs[tLegKey(a,b)];return t&&t.land?t:null}
-var terrUsed=[],terrTimer=null;
-function terrBudget(){var now=Date.now();terrUsed=terrUsed.filter(function(u){return now-u[0]<62e3});return 400-terrUsed.reduce(function(a,u){return a+u[1]},0)}
+var terrUsed=[],terrTimer=null,liveBusy=false,liveRetry=0;
+function terrBudget(){var now=Date.now();terrUsed=terrUsed.filter(function(u){return now-u[0]<62e3});return 250-terrUsed.reduce(function(a,u){return a+u[1]},0)}
 function terrLater(ms){if(!terrTimer)terrTimer=setTimeout(function(){terrTimer=null;terrainLoad()},ms)}
 function terrainLoad(){
  if(terrBusy||S.route.length<2||(typeof navigator!=="undefined"&&navigator.onLine===false))return;
+ if(liveBusy){terrLater(4e3);return}
  if(Date.now()-terrTry<65e3){terrLater(66e3-(Date.now()-terrTry));return}
  var jobs=[],pts=[],seen={},want=[],budget=terrBudget(),left=false;
  for(var i=0;i<S.route.length-1;i++){var a=S.route[i],b=S.route[i+1],k=tLegKey(a,b);want.push([(a.lat+b.lat)/2,(a.lon+b.lon)/2]);
@@ -1083,6 +1084,7 @@ function condAt(lat,lon,min,date){
   var lp=function(a){if(!a||a[i]==null)return null;return a[j]==null?a[i]:a[i]+(a[j]-a[i])*fr},x=function(a){return a&&a[n]!=null?a[n]:null};
   return shel({wind:lp(L.wind),gust:lp(L.gust),deg:L.dir[n],sea:lp(L.sea)||0,swell:lp(L.swell)||0,per:x(L.per)||0,code:x(L.code),vis:x(L.vis),pop:x(L.pop),wlo:lp(L.wlo),whi:lp(L.whi),ghi:lp(L.ghi),nm:L.nm||1,sdir:x(L.sdir),src:(L.nm>1?"Median of "+L.nm+" models":"Model")+" at "+hm(min)},lat,lon,lp(L.lw),lp(L.lg));
  }
+ if(!S.cond.edited)return null; /* the built-in example figures are placeholders, never a basis for a verdict */
  var after=(min%1440)>=toMin(S.cond.change),c=after?S.cond.pm:S.cond.am;
  return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
 }
@@ -1210,7 +1212,7 @@ function render(){
  var vi=!P.legs.length||(E.nodata&&lv===0)?3:lv;var vw=$("vWord");vw.hidden=vi===3;vw.textContent=vi===3?"":["GO","MARGINAL","NO-GO"][lv];$("vIcon").innerHTML='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+['<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>','<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'][vi]+"</svg>";
  var lamp=$("status"),lc=!P.legs.length||(E.nodata&&lv===0)?"none":CLS[lv];lamp.className="lamp "+lc;lamp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+['<path d="M4.5 12.5l5 5L19.5 7"/>','<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/>','<path d="M6 6l12 12M18 6L6 18"/>','<path d="M7 12h10"/>'][vi]+"</svg>"+(!P.legs.length?"No route":lc==="none"?"No forecast":["Go","Marginal","No-go"][lv]);
  if(P.legs.length&&!why.length&&!E.nodata)why.push("Every leg, fuel and daylight check passes on "+(mode==="live"?"the model forecast.":"the figures entered."));
- if(E.nodata)why.push("The forecast does not cover every leg at this time. Pick a time inside the next week.");
+ if(E.nodata)why.push(mode==="manual"&&!S.cond.edited?"No forecast is loaded and no figures are entered, so wind and sea are not checked. Load the live forecast, or type in the figures for your day":"The forecast does not cover every leg at this time. Pick a time inside the next week.");
  if(P.legs.length&&reqT<reqN)why.push("Gear: "+(reqN-reqT)+" required item"+(reqN-reqT>1?"s":"")+" not ticked yet");
  $("vWhy").innerHTML=why.map(function(w){return "<li>"+esc(w)+"</li>"}).join("");
  /* trip plan */
@@ -1359,6 +1361,7 @@ function loadLive(force){
  var all=Object.keys(keys),need=all.filter(function(k){return !lite[k]}),todo=all.filter(function(k){return force===true||!live[k]});
  if(!all.length){mode="manual";render();return}
  if(todo.length)$("liveMsg").textContent="Loading forecast…";
+ liveBusy=todo.length>0;
  var fresh={},MODELS=[["ecmwf_ifs025","ECMWF"],["gfs_seamless","GFS"],["icon_seamless","ICON"],["ukmo_seamless","UK Met Office"],["bom_access_global","BoM ACCESS"]];
  Promise.all(todo.map(function(k){var q="latitude="+keys[k][0]+"&longitude="+keys[k][1]+"&timezone=Australia%2FPerth&forecast_days=7",F0="https://api.open-meteo.com/v1/forecast?"+q,F=F0+"&cell_selection=sea",M="https://marine-api.open-meteo.com/v1/marine?"+q;
   return Promise.all([
@@ -1381,16 +1384,18 @@ function loadLive(force){
      W.push(a1.length?med(a1):rec.wind[i]);G.push(g1.length?med(g1):rec.gust[i]);rec.wlo.push(a1.length?Math.min.apply(null,a1):null);rec.whi.push(a1.length?Math.max.apply(null,a1):null);rec.ghi.push(g1.length?Math.max.apply(null,g1):null)});
     rec.wind=W;rec.gust=G;rec.nm=ms.length}})
  })).then(function(){
-  Object.keys(fresh).forEach(function(k){live[k]=fresh[k]});if(todo.length||!liveAt)liveAt=Date.now();
+  liveBusy=false;liveRetry=0;Object.keys(fresh).forEach(function(k){live[k]=fresh[k]});if(todo.length||!liveAt)liveAt=Date.now();
   try{localStorage.setItem(KEY+"-fc",JSON.stringify({t:liveAt,live:live}))}catch(e){}
   mode="live";$("manual").hidden=false;$("live").hidden=true;$("live").textContent="Load live forecast";
   var nm0=Object.keys(live).map(function(k){return live[k].names||[]}).sort(function(p,q){return q.length-p.length})[0]||[];
   $("liveMsg").innerHTML="Live forecast from Open-Meteo, read over water at each leg for the time you will be there. "+(nm0.length>1?"Wind and gusts are the median of "+nm0.length+" weather models ("+nm0.join(", ")+").":"Wind and gusts come from a single model.")+" Loaded "+stamp(liveAt)+". Models miss local effects, so check the "+BOM+" too.";render()},
- function(err){if(window.console)console.warn("live forecast failed",err);
+ function(err){if(window.console)console.warn("live forecast failed",err);liveBusy=false;terrTry=Date.now();
+  /* a busy forecast service usually clears within a minute, so try again by itself a few times */
+  var again=liveRetry<3&&navigator.onLine!==false;if(again){liveRetry++;setTimeout(function(){loadLive(true)},70e3)}
   if(!Object.keys(live).length){try{var sv=JSON.parse(localStorage.getItem(KEY+"-fc")||"null");if(sv&&Date.now()-sv.t<48*3600e3){live=sv.live;liveAt=sv.t}}catch(e){}}
   if(need.every(function(k){return live[k]})){mode="live";$("manual").hidden=false;$("live").hidden=false;$("live").textContent="Try the live forecast again";
-   $("liveMsg").innerHTML="No connection to the forecast. Using the one saved at "+stamp(liveAt)+", which may be out of date.";render();return}
-  mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="The live forecast could not load, so the check uses the figures you enter here. Take them from the "+BOM+".";render()});
+   $("liveMsg").innerHTML="No connection to the forecast. Using the one saved at "+stamp(liveAt)+", which may be out of date."+(again?" Trying again in about a minute.":"");render();return}
+  mode="manual";$("manual").hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="The live forecast could not load, so the check uses the figures you enter here, not a forecast. Take them from the "+BOM+"."+(again?" Trying the forecast again in about a minute.":"");render()});
 }
 $("live").onclick=function(){loadLive(true)};
 $("manual").onclick=function(){mode="manual";this.hidden=true;$("live").hidden=false;$("liveMsg").innerHTML="Using your own figures. Check the "+BOM+" before you leave.";render()};
@@ -1581,7 +1586,8 @@ $("fixes").addEventListener("click",function(e){var b=e.target.closest("[data-fi
 function summary(E,fx){
  var P=E.P;if(!P.legs.length)return "";if(E.nodata&&!E.lv)return "The forecast does not reach this trip yet, so there is nothing to check it against.";
  var lvOf=function(a){return a.reduce(function(m,g){return Math.max(m,g.r?g.r.lv:0)},0)},out=P.legs.filter(function(g){return !g.ret}),back=P.legs.filter(function(g){return g.ret}),w=["fine","marginal","outside your limits"],lo=lvOf(out),lb=lvOf(back),s;
- if(E.lv===0)s="Conditions are inside your limits the whole way"+(back.length?", out and back":"")+".";
+ if(E.nodata)s="Wind and sea are not checked, because there is no forecast for part of this trip.";
+ else if(E.lv===0)s="Conditions are inside your limits the whole way"+(back.length?", out and back":"")+".";
  else if(lo===0&&lb===0)s="The sea and wind are fine, but another check fails. "+E.why[0]+".";
  else if(!back.length)s="This run is "+w[lo]+".";
  else if(lo===0)s="The run out is fine, but the run home is "+w[lb]+".";
