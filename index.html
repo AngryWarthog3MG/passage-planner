@@ -1090,7 +1090,7 @@ function tLegSamples(a,b){var km=dist(a,b)*1.852,n=Math.min(40,Math.floor(km/0.2
  for(var i=1;i<=n;i++){var d=i*step;if(d<0.15||km-d<0.15)continue;out.push([a.lat+(b.lat-a.lat)*d/km,a.lon+(b.lon-a.lon)*d/km])}return {pts:out,step:step}}
 function landOn(a,b){var t=TERR.legs[tLegKey(a,b)];return t&&t.land?t:null}
 var terrUsed=[],terrTimer=null,liveBusy=false,liveRetry=0;
-function terrBudget(){var now=Date.now();terrUsed=terrUsed.filter(function(u){return now-u[0]<62e3});return 250-terrUsed.reduce(function(a,u){return a+u[1]},0)}
+function terrBudget(){var now=Date.now();terrUsed=terrUsed.filter(function(u){return now-u[0]<62e3});return 350-terrUsed.reduce(function(a,u){return a+u[1]},0)}
 function terrLater(ms){if(!terrTimer)terrTimer=setTimeout(function(){terrTimer=null;terrainLoad()},ms)}
 function terrainLoad(){
  if(terrBusy||S.route.length<2||(typeof navigator!=="undefined"&&navigator.onLine===false))return;
@@ -1100,8 +1100,8 @@ function terrainLoad(){
  for(var i=0;i<S.route.length-1;i++){var a=S.route[i],b=S.route[i+1],k=tLegKey(a,b);want.push([(a.lat+b.lat)/2,(a.lon+b.lon)/2]);
   if(!TERR.legs[k]&&!seen[k]){seen[k]=1;var sm=tLegSamples(a,b);if(pts.length+sm.pts.length>budget){left=true;continue}jobs.push({t:"leg",k:k,at:pts.length,n:sm.pts.length,step:sm.step});pts=pts.concat(sm.pts)}}
  want.push([S.route[0].lat,S.route[0].lon],[S.route[S.route.length-1].lat,S.route[S.route.length-1].lon]);
- want.forEach(function(p){var k=tPtKey(p[0],p[1]);if(TERR.sh[k]||seen[k])return;seen[k]=1;if(pts.length+96>budget){left=true;return}jobs.push({t:"sh",k:k,at:pts.length});
-  for(var bb=0;bb<12;bb++)for(var j=1;j<=8;j++)pts.push(tDest(p[0],p[1],bb*30,j*0.75))});
+ want.forEach(function(p){var k=tPtKey(p[0],p[1]);if(TERR.sh[k]||seen[k])return;seen[k]=1;if(pts.length+72>budget){left=true;return}jobs.push({t:"sh",k:k,at:pts.length});
+  for(var bb=0;bb<12;bb++)for(var j=1;j<=6;j++)pts.push(tDest(p[0],p[1],bb*30,j))});
  if(!jobs.length){if(left)terrLater(15e3);return}
  terrBusy=true;terrUsed.push([Date.now(),pts.length]);var reqs=[];
  for(var q=0;q<pts.length;q+=100){(function(sl){reqs.push(sl.length?getJ("https://api.open-meteo.com/v1/elevation?latitude="+sl.map(function(p){return p[0].toFixed(4)}).join(",")+"&longitude="+sl.map(function(p){return p[1].toFixed(4)}).join(",")).then(function(r){if(!r||!r.elevation||r.elevation.length!==sl.length)throw new Error("elevation");return r.elevation}):[])})(pts.slice(q,q+100))}
@@ -1109,7 +1109,7 @@ function terrainLoad(){
   jobs.forEach(function(jb){
    if(jb.t==="leg"){var hit=0,mx=0,need2=jb.step<=0.3;for(var i=0;i<jb.n;i++){var v=el[jb.at+i];if(v!=null)mx=Math.max(mx,v);if(isLand(v)&&(!need2||(i>0&&isLand(el[jb.at+i-1]))||(i<jb.n-1&&isLand(el[jb.at+i+1]))))hit++}
     TERR.legs[jb.k]={land:hit>0?1:0,km:Math.round(hit*jb.step*10)/10,max:Math.round(mx)}}
-   else{var f=[],enc=1;for(var bb=0;bb<12;bb++){var fd=null;for(var j=0;j<8;j++){if(isLand(el[jb.at+bb*8+j])){fd=(j+1)*0.75;break}}f.push(fd);if(fd===null)enc=0}
+   else{var f=[],enc=1;for(var bb=0;bb<12;bb++){var fd=null;for(var j=0;j<6;j++){if(isLand(el[jb.at+bb*6+j])){fd=j+1;break}}f.push(fd);if(fd===null)enc=0}
     TERR.sh[jb.k]={e:enc,f:f}}});
   var lk=Object.keys(TERR.legs),sk=Object.keys(TERR.sh);if(lk.length>300)lk.slice(0,lk.length-300).forEach(function(k){delete TERR.legs[k]});if(sk.length>300)sk.slice(0,sk.length-300).forEach(function(k){delete TERR.sh[k]});
   try{localStorage.setItem(KEY+"-terrain",JSON.stringify(TERR))}catch(e){}
@@ -1117,6 +1117,7 @@ function terrainLoad(){
  }).catch(function(){terrBusy=false;terrTry=Date.now();terrLater(66e3)});
 }
 function landPending(a,b){return !TERR.legs[tLegKey(a,b)]}
+function shelPending(a,b){return mode==="live"&&!TERR.sh[tPtKey((a.lat+b.lat)/2,(a.lon+b.lon)/2)]}
 /* enclosed water (land within 6 km in every direction): no ocean swell, chop capped by the open water upwind, wind taken midway between the over-sea and over-land forecast. Only ever lowers the numbers. */
 function shel(c,lat,lon,lw,lg){var t=TERR.sh[tPtKey(lat,lon)];if(!t||!t.e||c.wind==null)return c;
  var F=Math.max.apply(null,t.f);if(c.deg!=null){var bi=Math.round(c.deg/30)%12;F=Math.max(t.f[(bi+11)%12],t.f[bi],t.f[(bi+1)%12])}
@@ -1250,7 +1251,7 @@ function render(){
    "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+(g.v<num(S.boat.speed)?" at "+Math.round(g.v)+" kn":"")+"</span>"+
    (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · "+(g.c.shel?"no ocean swell":"swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s")+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
    (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.nm>1&&g.c.whi!=null?" The "+g.c.nm+" models put the wind between "+ws(g.c.wlo)+" and "+ws(g.c.whi)+".":"")+"</em>":"")+
-   (g.ret?"":legxHtml(g))+(landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":landPending(g.a,g.b)?"<em>Not yet checked against land. That needs a connection and can take a minute.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Rated against your sheltered-water wind limits ("+ws(LK("w1",true))+" marginal, "+ws(LK("w2",true))+" no-go). Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
+   (g.ret?"":legxHtml(g))+(landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":landPending(g.a,g.b)?"<em>Not yet checked against land. That needs a connection and can take a minute.</em>":"")+(!landOn(g.a,g.b)&&!landPending(g.a,g.b)&&shelPending(g.a,g.b)?"<em>Still checking whether this leg is sheltered water. Until that finishes it is rated as open water, which can take a minute or two on a new route.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Rated against your sheltered-water wind limits ("+ws(LK("w1",true))+" marginal, "+ws(LK("w2",true))+" no-go). Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
  });
  $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
  $("fuelBar").style.width=Math.min(100,E.fuel?E.need/E.fuel*100:100)+"%";$("fuelBar").style.background="var(--"+CLS[E.fl]+")";
