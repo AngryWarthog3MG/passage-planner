@@ -962,6 +962,10 @@ body.pp-app{background:var(--pp-bg);color:var(--pp-text);font:400 16px/1.5 var(-
       <label>Wind: no-go above kn<input type="number" id="l_w2" data-k="lim.w2" inputmode="decimal"></label>
       <label>Gusts: marginal above kn<input type="number" id="l_g1" data-k="lim.g1" inputmode="decimal"></label>
       <label>Gusts: no-go above kn<input type="number" id="l_g2" data-k="lim.g2" inputmode="decimal"></label>
+      <label>Sheltered water, wind: marginal above kn<input type="number" id="l_rw1" data-k="lim.rw1" inputmode="decimal"></label>
+      <label>Sheltered water, wind: no-go above kn<input type="number" id="l_rw2" data-k="lim.rw2" inputmode="decimal"></label>
+      <label>Sheltered water, gusts: marginal above kn<input type="number" id="l_rg1" data-k="lim.rg1" inputmode="decimal"></label>
+      <label>Sheltered water, gusts: no-go above kn<input type="number" id="l_rg2" data-k="lim.rg2" inputmode="decimal"></label>
       <label>Sea: marginal above m<input type="number" id="l_s1" data-k="lim.s1" step="0.1" inputmode="decimal"></label>
       <label>Sea: no-go above m<input type="number" id="l_s2" data-k="lim.s2" step="0.1" inputmode="decimal"></label>
       <label>Swell: marginal above m<input type="number" id="l_z1" data-k="lim.z1" step="0.1" inputmode="decimal"></label>
@@ -1036,7 +1040,7 @@ function addDays(d,n){return new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOS
 function dayLabel(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",timeZone:"UTC"})}
 var S={
  boat:{name:"Quintrex Ocean Spirit 520",len:5.33,speed:20,burn:22,fuel:95,draft:0.5,datum:0.6,maxPax:6,rego:"",air:0},
- lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8},
+ lim:{w1:12,w2:20,g1:18,g2:28,s1:0.5,s2:1.0,z1:1.5,z2:2.5,p:8,rw1:15,rw2:22,rg1:22,rg2:30},
  trip:{date:perth(1),time:"06:00",stopH:5,pax:2,ret:true,depth:0,gauge:0,crew:false,slow:true,nights:0,retTime:"09:00"},
  gps:{every:"10",wake:false},
  cond:{am:{wind:10,gust:15,dir:"E",sea:0.3,swell:1.4,per:13},pm:{wind:18,gust:24,dir:"SW",sea:0.9,swell:1.4,per:13},change:"12:00",edited:false},
@@ -1135,15 +1139,16 @@ function condAt(lat,lon,min,date){
  var after=(min%1440)>=toMin(S.cond.change),c=after?S.cond.pm:S.cond.am;
  return {wind:num(c.wind),gust:num(c.gust),deg:DIRS.indexOf(c.dir)*22.5,sea:num(c.sea),swell:num(c.swell),per:num(c.per),src:after?"After the change":"Before the change"};
 }
+function LK(k,sh){var r=sh?num(S.lim["r"+k]):0;return r>0?r:num(S.lim[k])}
 function rate(c){
- var f=S.trip.crew?0.8:1,l={};["w1","w2","g1","g2","s1","s2","z1","z2"].forEach(function(k){l[k]=Math.round(num(S.lim[k])*f*10)/10});l.p=S.lim.p;var why=[],lv=0;
+ var f=S.trip.crew?0.8:1,l={};["w1","w2","g1","g2","s1","s2","z1","z2"].forEach(function(k){l[k]=Math.round(LK(k,!!c.shel&&k.length===2&&(k[0]==="w"||k[0]==="g"))*f*10)/10});l.p=S.lim.p;var why=[],lv=0;
  function chk(v,a,b,label,unit){var kn=unit===" kn",sh=function(x){return kn?ws(x):x+unit};v=kn?Math.round(v):r1(v);if(v>num(b)){lv=Math.max(lv,2);why.push(label+" "+sh(v)+" is over your "+sh(b)+" no-go limit")}else if(v>num(a)){lv=Math.max(lv,1);why.push(label+" "+sh(v)+" is over "+sh(a))}}
  chk(c.wind,l.w1,l.w2,"wind"," kn");chk(c.gust,l.g1,l.g2,"gusts"," kn");chk(c.sea,l.s1,l.s2,"sea"," m");
  var z=c.swell>num(l.z2)?2:c.swell>num(l.z1)?1:0;
  if(c.swell>1&&c.per>0&&c.per<num(l.p)){z=Math.min(2,z+1);why.push("swell "+r1(c.swell)+" m at a short "+r1(c.per)+" s")}
  else if(z)why.push("swell "+r1(c.swell)+" m is over "+(z===2?l.z2:l.z1)+" m");
  lv=Math.max(lv,z);
- if(c.nm>1&&c.whi!=null){if(c.whi>l.w2&&c.wind<=l.w2){lv=Math.max(lv,1);why.push("one model has the wind at "+ws(c.whi)+", over your no-go limit")}else if(c.whi-c.wlo>=6){lv=Math.max(lv,1);why.push("the models range from "+ws(c.wlo)+" to "+ws(c.whi)+" of wind")}}
+ if(c.nm>1&&c.whi!=null){if(c.whi>l.w2&&c.wind<=l.w2){lv=Math.max(lv,1);why.push("one model has the wind at "+ws(c.whi)+", over your no-go limit")}else if(c.whi-c.wlo>=6&&c.whi>l.w1){lv=Math.max(lv,1);why.push("the models range from "+ws(c.wlo)+" to "+ws(c.whi)+" of wind")}}
  if(c.sdir!=null&&c.swell>=1&&c.wind>l.w1&&Math.abs(((c.deg-c.sdir+540)%360)-180)>=135){lv=Math.max(lv,1);why.push("wind blowing against the swell, so expect a steeper sea than the heights suggest")}
  if(c.code!=null&&c.code>=95){lv=2;why.push("thunderstorms forecast")}
  else if(c.code===45||c.code===48){lv=Math.max(lv,1);why.push("fog forecast")}
@@ -1206,7 +1211,7 @@ function evaluate(date,start){
   if(uk<0.3){dp=2;why.push("Depth: only "+r1(uk)+" m under the hull at the shallowest point"+(known?" at the lowest tide of the trip":""))}
   else if(uk<1){dp=1;why.push("Depth: "+r1(uk)+" m under the hull at the shallowest point"+(known?" at the lowest tide of the trip":""))}}
  var wl=0,ol=0;
- if(P.legs.length){var ww=warningsFor(date);if(ww.length){wl=2;why.unshift("BoM "+ww.map(function(w){return w.type+" for "+w.areas.join(" and ")}).join(", and ")+" on "+dayLabel(date))}
+ if(P.legs.length){var ww=warningsFor(date);if(ww.length){var allSh=P.legs.every(function(g){return g.c&&g.c.shel});wl=allSh?1:2;why.unshift("BoM "+ww.map(function(w){return w.type+" for "+w.areas.join(" and ")}).join(", and ")+" on "+dayLabel(date)+(allSh?". It is issued for open waters and your route is all sheltered water, so it counts as a caution here: expect strong gusts":""))}
   var ob=date===perth(0)&&start>nowMin()-60&&start<nowMin()+180?obsNear(S.route[0],12):null,fc=ob?condAt(S.route[0].lat,S.route[0].lon,nowMin(),date):null;
   if(ob&&fc&&ob.wind-fc.wind>=5){ol=1;why.push("Right now "+tcase(ob.name)+" is reading "+ws(ob.wind)+", "+Math.round(ob.wind-fc.wind)+" kn above the forecast for this hour")}}
  var xl=0;for(var xi=0;xi<S.route.length-1;xi++){var xt=landOn(S.route[xi],S.route[xi+1]);if(xt){xl=2;why.unshift("Leg "+(xi+1)+" crosses land for about "+xt.km+" km (ground up to "+xt.max+" m). Add waypoints so the line stays on the water. Distance, time and fuel are wrong until you do")}}
@@ -1245,7 +1250,7 @@ function render(){
    "<span>"+r1(g.d)+" nm on "+("00"+Math.round(g.brg)).slice(-3)+"° · "+hm(g.t0)+" to "+hm(g.t1)+(g.v<num(S.boat.speed)?" at "+Math.round(g.v)+" kn":"")+"</span>"+
    (g.c?"<span>Wind "+DIRS[Math.round(g.c.deg/22.5)%16]+" "+ws(g.c.wind)+", gusts "+ws(g.c.gust)+", "+rel(g.c.deg,g.brg)+" · sea "+r1(g.c.sea)+" m · "+(g.c.shel?"no ocean swell":"swell "+r1(g.c.swell)+" m at "+Math.round(g.c.per)+" s")+(g.c.pop!=null&&g.c.pop>=30?" · rain "+Math.round(g.c.pop)+"%":"")+"</span>":"<span>No forecast for this time.</span>")+
    (g.c?"<em>"+ride(g.c,g.brg)+"."+(g.c.nm>1&&g.c.whi!=null?" The "+g.c.nm+" models put the wind between "+ws(g.c.wlo)+" and "+ws(g.c.whi)+".":"")+"</em>":"")+
-   (g.ret?"":legxHtml(g))+(landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":landPending(g.a,g.b)?"<em>Not yet checked against land. That needs a connection and can take a minute.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
+   (g.ret?"":legxHtml(g))+(landOn(g.a,g.b)?"<em><b>This leg crosses land.</b> Add waypoints to follow the water.</em>":landPending(g.a,g.b)?"<em>Not yet checked against land. That needs a connection and can take a minute.</em>":"")+(g.c&&g.c.shel?"<em>Sheltered water: land within 6 km all round. Rated against your sheltered-water wind limits ("+ws(LK("w1",true))+" marginal, "+ws(LK("w2",true))+" no-go). Ocean swell left out, chop capped by the "+r1(g.c.shel.f)+" km of open water upwind"+(g.c.shel.w?", wind taken midway between the over-sea and over-land forecast":"")+". Gusts funnel off the land, so treat it as a guide.</em>":"")+"<small>"+(g.c?g.c.src+". ":"")+"Nearest harbour from the midpoint: "+g.ref.n+", "+r1(g.ref.d)+" nm.</small></div>";
  });
  $("legs").innerHTML=h||'<p class="note">Add at least two waypoints.</p>';
  $("fuelBar").style.width=Math.min(100,E.fuel?E.need/E.fuel*100:100)+"%";$("fuelBar").style.background="var(--"+CLS[E.fl]+")";
@@ -1719,10 +1724,11 @@ function charts(E){
  var g=P.legs[0],la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2;
  for(var m=240;m<=1200;m+=30){var c=condAt(la,lo,m,S.trip.date);if(c)CH.rows.push({m:m,c:c})}
  if(CH.rows.length<2){tb.innerHTML='<p class="note">No forecast for this day yet.</p>';sb.innerHTML="";$("tread").textContent=$("sread").textContent="";return}
- var f=S.trip.crew?0.8:1,w1=uconv(num(S.lim.w1)*f),w2=uconv(num(S.lim.w2)*f),mx=0,spread=CH.rows.some(function(r){return r.c.nm>1&&r.c.whi!=null});
+ var shw=CH.rows.some(function(r){return r.c.shel});
+ var f=S.trip.crew?0.8:1,w1=uconv(LK("w1",shw)*f),w2=uconv(LK("w2",shw)*f),mx=0,spread=CH.rows.some(function(r){return r.c.nm>1&&r.c.whi!=null});
  CH.rows.forEach(function(r){mx=Math.max(mx,uconv(r.c.gust),uconv(r.c.wind),spread&&r.c.whi!=null?uconv(r.c.whi):0)});
  var top=Math.max(mx,w2)*1.12,step=top<=14?2:top<=32?5:top<=64?10:20;top=Math.ceil(top/step)*step;CH.wy={top:top};
- tb.innerHTML=svgChart({H:270,top:top,step:step,arrows:true,lines:[[w1,"th","Wind: marginal above "+ws(num(S.lim.w1)*f)],[w2,"th","Wind: no-go above "+ws(num(S.lim.w2)*f)]],label:"Wind and gusts through the day against your limits",an:"wind",bn:"gusts",
+ tb.innerHTML=svgChart({H:270,top:top,step:step,arrows:true,lines:[[w1,"th","Wind: marginal above "+ws(LK("w1",shw)*f)],[w2,"th","Wind: no-go above "+ws(LK("w2",shw)*f)]],label:"Wind and gusts through the day against your limits",an:"wind",bn:"gusts",
   a:function(r){return uconv(r.c.wind)},b:function(r){return uconv(r.c.gust)},lo:spread?function(r){return uconv(r.c.wlo!=null?r.c.wlo:r.c.wind)}:null,hi:function(r){return uconv(r.c.whi!=null?r.c.whi:r.c.wind)},
   zones:[[0,w1,"zg"],[w1,w2,"zw"],[w2,top,"zs"]]});
  var st=0;CH.rows.forEach(function(r){st=Math.max(st,r.c.sea,r.c.swell)});st=Math.max(st,num(S.lim.z1)*f,num(S.lim.s1)*f)*1.15;var sstep=st<=1.2?0.2:st<=3?0.5:1;st=Math.ceil(st/sstep)*sstep;CH.sy={top:st};
@@ -1765,12 +1771,13 @@ function fiveDay(E){
  var g=P.legs[0],la=(g.a.lat+g.b.lat)/2,lo=(g.a.lon+g.b.lon)/2,Lr=live[liveKey(la,lo)],n=0;
  for(var d=0;d<5;d++)for(var h=0;h<24;h++){var c=condAt(la,lo,h*60,addDays(FD.d0,d));if(c)n++;FD.rows.push({h:d*24+h,d:d,hr:h,c:c})}
  if(n<24){blank("No forecast loaded for the next five days yet.");return}
- var f=S.trip.crew?0.8:1,w1=uconv(num(S.lim.w1)*f),w2=uconv(num(S.lim.w2)*f),mx=0,st=0;
+ var shw=FD.rows.some(function(r){return r.c&&r.c.shel});
+ var f=S.trip.crew?0.8:1,w1=uconv(LK("w1",shw)*f),w2=uconv(LK("w2",shw)*f),mx=0,st=0;
  FD.rows.forEach(function(r){if(!r.c)return;mx=Math.max(mx,uconv(r.c.gust||0),uconv(r.c.wind));st=Math.max(st,r.c.sea,r.c.swell)});
  var top=Math.max(mx,w2)*1.12,step=top<=14?2:top<=32?5:top<=64?10:20;top=Math.ceil(top/step)*step;FD.wt=top;
  st=Math.max(st,num(S.lim.z1)*f,num(S.lim.s1)*f)*1.15;var sstep=st<=1.2?0.2:st<=3?0.5:1;st=Math.ceil(st/sstep)*sstep;FD.st=st;
  var td=Math.round((Date.parse(S.trip.date+"T00:00:00Z")-Date.parse(FD.d0+"T00:00:00Z"))/864e5),trip=td>=0&&td<5?[Math.min(120,td*24+P.start/60),Math.min(120,td*24+P.end/60)]:null;
- wb.innerHTML=fdSvg({H:230,top:top,step:step,trip:trip,label:"Wind and gusts over the next five days against your limits",a:function(c){return uconv(c.wind)},b:function(c){return uconv(c.gust!=null?c.gust:c.wind)},lines:[[w1,"th","Wind: marginal above "+ws(num(S.lim.w1)*f)],[w2,"th","Wind: no-go above "+ws(num(S.lim.w2)*f)]]});
+ wb.innerHTML=fdSvg({H:230,top:top,step:step,trip:trip,label:"Wind and gusts over the next five days against your limits",a:function(c){return uconv(c.wind)},b:function(c){return uconv(c.gust!=null?c.gust:c.wind)},lines:[[w1,"th","Wind: marginal above "+ws(LK("w1",shw)*f)],[w2,"th","Wind: no-go above "+ws(LK("w2",shw)*f)]]});
  sb.innerHTML=fdSvg({H:200,top:st,step:sstep,trip:trip,label:"Sea and swell over the next five days against your limits",a:function(c){return c.sea},b:function(c){return c.swell},lines:[[num(S.lim.s1)*f,"la","Sea: marginal above "+r1(num(S.lim.s1)*f)+" m"],[num(S.lim.z1)*f,"lb","Swell: marginal above "+r1(num(S.lim.z1)*f)+" m"]]});
  /* one line per day: the longest daylight run inside the wind and sea limits, and the day's peaks */
  var hd="";for(d=0;d<5;d++){var date=addDays(FD.d0,d),rs=FD.rows.filter(function(r){return r.d===d&&r.hr>=5&&r.hr<=19&&r.c}),best=0,bs=-1,run=0,rs0=-1,any1=false,pw=null,pg=0,ps=0,pz=0,pp=null,tmp=null,code=null;
